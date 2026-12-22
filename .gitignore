@@ -1,0 +1,31 @@
+node_modules/
+.next/
+out/
+.env*
+!.env.example
+next-env.d.ts
+*.tsbuildinfo
+playwright-report/
+test-results/
+.cache/
+.local-db/
+
+# Astro generated output
+public/landing/
+landing/.astro/
+
+# local scratch / assets not needed for deploy
+build/
+output.txt
+problem
+bubble 2.jpg
+eccomercepage.jpg
+landingpage.jpg
+Page 2.pdf
+vercel (1).json
+seafood1.jpg
+seafood2.jpg
+
+part bubble.jpg
+.DS_Store
+.directory

@@ -1,0 +1,80 @@
+[
+  {
+    "id": "shrimp",
+    "name": "Shrimp & Prawns",
+    "tagline": "Delicate sweetness, beautifully versatile.",
+    "description": "From whiteleg shrimp to black tiger prawns, explore popular Indian seafood favourites.",
+    "products": [
+      "Vannamei (Whiteleg Shrimp)",
+      "Black Tiger Prawn",
+      "Sea-White / Flower Shrimp",
+      "Karikkadi / Poovalan Shrimp"
+    ]
+  },
+  {
+    "id": "marine",
+    "name": "Marine Finfish",
+    "tagline": "A world of flavour from the sea.",
+    "description": "Whole marine fish and familiar cuts for coastal classics and signature seafood dishes.",
+    "products": [
+      "Silver / White Pomfret (Paplet)",
+      "Black Pomfret (Halwa)",
+      "King Fish / Seer Fish (Surmai)",
+      "Indian Mackerel (Bangda)",
+      "Tuna (Yellowfin / Skipjack)",
+      "Red Snapper (Rani / Sankara)",
+      "Reef Cod / Grouper (Hamour)",
+      "Ribbon Fish (Bala / Vala)",
+      "Indian Oil Sardine (Mathi)",
+      "Croaker / Jewfish (Dhoma)",
+      "Mahi-Mahi (Dolphinfish)"
+    ]
+  },
+  {
+    "id": "freshwater",
+    "name": "Freshwater Finfish",
+    "tagline": "Mild, tender and kitchen-ready.",
+    "description": "Popular freshwater varieties for everyday meals, foodservice and diverse cuisines.",
+    "products": [
+      "Basa (Pangasius)",
+      "Rohu & Catla",
+      "Tilapia"
+    ]
+  },
+  {
+    "id": "cephalopods",
+    "name": "Squid & Octopus",
+    "tagline": "Distinctive textures, endless possibilities.",
+    "description": "Discover squid, cuttlefish and octopus for grills, stir-fries and Mediterranean-inspired cooking.",
+    "products": [
+      "Squid (Loligo)",
+      "Cuttlefish",
+      "Octopus"
+    ]
+  },
+  {
+    "id": "shellfish",
+    "name": "Crabs, Lobsters & Shellfish",
+    "tagline": "Make every occasion memorable.",
+    "description": "Characterful shellfish for seafood platters, special menus and gourmet preparations.",
+    "products": [
+      "Blue Swimming Crab",
+      "Three-Spot / Red Cross Crab",
+      "Rock / Spiny Lobster",
+      "Mussels & Clams"
+    ]
+  },
+  {
+    "id": "ready",
+    "name": "Ready-to-Cook",
+    "tagline": "Big flavour, less preparation.",
+    "description": "Value-added frozen seafood for convenient kitchens and consistent menu planning.",
+    "products": [
+      "Breaded Shrimp (Torpedo, Butterfly, Popcorn)",
+      "Breaded Squid Rings",
+      "Fish Fingers & Fish Nuggets",
+      "Battered & Marinated Fish Fillets",
+      "Crab Sticks (Surimi) & Fish Balls"
+    ]
+  }
+]

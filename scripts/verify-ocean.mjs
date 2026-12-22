@@ -1,0 +1,46 @@
+import {chromium} from '@playwright/test';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3014';
+await mkdir('test-results',{recursive:true});
+const browser=await chromium.launch({headless:true,args:['--no-sandbox','--enable-unsafe-swiftshader']});
+const errors=[];
+const watch=(p,label)=>{p.on('pageerror',e=>errors.push(label+': '+e.message));p.on('console',m=>{if(m.type()==='error'&&/hydrat|THREE|WebGL|shader|Failed to load resource/i.test(m.text()))errors.push(label+': '+m.text().slice(0,500))})};
+const ready=async p=>{await p.locator('.ocean-canvas[data-webgl=active]').waitFor({timeout:30000});await p.waitForFunction(()=>Number(document.querySelector('.ocean-canvas')?.getAttribute('data-frame'))>=4,{timeout:15000});};
+const metrics=async p=>p.locator('.ocean-canvas').evaluate(e=>({scroll:Number(e.dataset.scroll),level:Number(e.dataset.waterLevel),energy:Number(e.dataset.rippleEnergy),frame:Number(e.dataset.frame),fps:e.dataset.fps}));
+try{
+ const page=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});
+ watch(page,'desktop');
+ // Emulates the exact third-party attribute added before hydration.
+ await page.route(base+'/',async route=>{const response=await route.fetch();const html=(await response.text()).replace(/<html\b([^>]*)>/i,'<html$1 data-arkcode-arkcode-context="hydration-regression-fixture">');await route.fulfill({response,body:html})},{times:1});
+ await page.goto(base+'/',{waitUntil:'networkidle'});await page.getByRole('heading',{name:/The ocean,/}).waitFor();await ready(page);
+ await page.waitForTimeout(1600);
+ assert.equal(await page.locator('html').getAttribute('data-arkcode-arkcode-context'),'hydration-regression-fixture');
+ assert.ok(await page.locator('.ocean-canvas').evaluate(e=>{const b=e.getBoundingClientRect();return Math.abs(b.width-innerWidth)<2&&Math.abs(b.height-innerHeight)<2&&getComputedStyle(e).position==='fixed'}),'Liquid canvas must cover viewport');
+ const distance=await page.evaluate(()=>document.querySelector('.hero-stage').offsetHeight-document.querySelector('.hero').offsetHeight);
+ assert.ok(distance>450);
+ const start=await metrics(page);console.log('Surface:',start,'scroll travel',distance);
+ await page.screenshot({path:'test-results/ocean-00-surface.jpg',type:'jpeg',quality:65});
+ await page.mouse.wheel(0,Math.round(distance*.49));
+ await page.waitForFunction(()=>Number(document.querySelector('.ocean-canvas')?.getAttribute('data-scroll'))>.37,{timeout:20000});
+ await page.waitForTimeout(350);const middle=await metrics(page);
+ assert.ok(middle.level-start.level>.28,'Real waterline must rise');
+ console.log('Mid-scroll:',middle);
+ await page.screenshot({path:'test-results/ocean-01-rising.jpg',type:'jpeg',quality:65});
+ await page.mouse.move(180,720);await page.mouse.move(880,760,{steps:8});await page.waitForTimeout(250);
+ const ripple=await metrics(page);assert.ok(ripple.frame>middle.frame);assert.ok(ripple.energy>0.00002,'Wave simulation responds to input');
+ await page.mouse.wheel(0,Math.round(distance*.45));
+ await page.waitForFunction(()=>document.querySelector('.home-page')?.getAttribute('data-dive-mode')==='submerged',{timeout:20000});
+ await page.waitForTimeout(650);const end=await metrics(page);assert.ok(end.level>middle.level);console.log('Submerged:',end,'pointer ripple',ripple.energy);
+ await page.screenshot({path:'test-results/ocean-02-submerged.jpg',type:'jpeg',quality:65});
+ await page.locator('#collections').scrollIntoViewIfNeeded();await page.waitForFunction(()=>document.querySelector('.category-card')?.getAttribute('data-inview')==='true',{timeout:10000});await page.waitForTimeout(1100);
+ await page.screenshot({path:'test-results/ocean-03-collection.jpg',type:'jpeg',quality:65});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));console.log('Viewport water and product reveals verified');
+ await page.getByRole('link',{name:'Shop seafood',exact:true}).click();await page.getByRole('heading',{name:'Premium seafood. More possibilities.'}).waitFor();assert.equal(await page.locator('.ocean-canvas').count(),0);assert.equal(await page.locator('.product-card').count(),30);
+ await page.getByRole('button',{name:'Shrimp & Prawns',exact:true}).click();assert.equal(await page.locator('.product-card').count(),4);
+ await page.getByRole('button',{name:'Add Black Tiger Prawn to basket'}).click();await page.getByRole('dialog',{name:'Quote basket'}).waitFor();
+ await page.getByRole('button',{name:'Close basket'}).click();console.log('Shop navigation, WebGL disposal and basket pass');
+ const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});watch(mobile,'mobile');await mobile.goto(base+'/',{waitUntil:'networkidle'});await ready(mobile);await mobile.waitForTimeout(1400);assert.ok(await mobile.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1));await mobile.screenshot({path:'test-results/ocean-04-mobile.jpg',type:'jpeg',quality:72});
+ const mobileTravel=await mobile.evaluate(()=>document.querySelector('.hero-stage').offsetHeight-document.querySelector('.hero').offsetHeight);await mobile.evaluate(y=>window.scrollTo({top:y,behavior:'instant'}),mobileTravel*.55);await mobile.waitForFunction(()=>Number(document.querySelector('.ocean-canvas')?.getAttribute('data-scroll'))>.35,{timeout:20000});await mobile.screenshot({path:'test-results/ocean-05-mobile-rising.jpg',type:'jpeg',quality:72});console.log('Mobile liquid active:',await metrics(mobile));
+ const reduced=await browser.newPage({viewport:{width:390,height:844},reducedMotion:'reduce'});watch(reduced,'reduced');await reduced.goto(base+'/',{waitUntil:'networkidle'});assert.equal(await reduced.locator('.ocean-canvas canvas').count(),0);assert.equal(await reduced.locator('.home-page').getAttribute('data-water'),null);assert.ok(await reduced.getByRole('heading',{name:/The ocean,/}).isVisible());await reduced.getByRole('button',{name:'Open menu'}).click();assert.ok(await reduced.getByRole('link',{name:'Shop seafood',exact:true}).isVisible());console.log('Reduced-motion fallback and mobile nav pass');
+ assert.deepEqual(errors,[]);console.log('No hydration or shader/page errors');
+}finally{await browser.close()}

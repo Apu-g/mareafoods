@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {TankSolver} from '../landing/src/scripts/tank-solver.mjs';
+test('tank profiles conserve volume and represent a bounded free surface',()=>{const s=new TankSolver(160);s.impulse(1.2,.0);for(let i=0;i<240;i++)s.step(1/120,.35,.6);s.updateProfile();const mean=s.height.reduce((a,b)=>a+b,0)/s.count;assert.ok(Math.abs(mean)<.003);assert.ok(s.height.every(Number.isFinite));assert.ok(Math.abs(s.height[0]-s.height[s.count-1])>.02);assert.equal(s.pixels.length,640);assert.ok(Math.abs(s.level-.35)<.003)});
+test('sideways scroll transfers liquid and reverse scroll reverses the force',()=>{const a=new TankSolver(),b=new TankSolver();for(let i=0;i<100;i++){a.step(1/120,.23,1);b.step(1/120,.23,-1)}a.updateProfile();b.updateProfile();assert.ok(a.height[0]-a.height[a.count-1]>.08);assert.ok(b.height[0]-b.height[b.count-1]<-.08)});
+test('wave solution stays finite and damped after repeated shocks',()=>{const s=new TankSolver();for(let i=0;i<2400;i++){if(i<700&&i%27===0)s.impulse(i%2?1.2:-1.2,(i%100)/100);s.step(1/120,.75,i<700?Math.sin(i*.06):0)}s.updateProfile();assert.ok(s.height.every(Number.isFinite));assert.ok(s.energy()<.004);assert.ok(Math.abs(s.level-.75)<.001)});

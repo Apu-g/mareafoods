@@ -1,0 +1,140 @@
+---
+import categories from '../../../lib/catalog.json';
+import '../styles/landing.css';
+const featured=categories.map((c,i)=>({...c,position:(i%3)*50+'% '+(i>=3?100:0)+'%'}));
+---
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"/>
+  <title>Marea Foods | The ocean, beautifully preserved</title>
+  <meta name="description" content="Explore premium IQF and block-frozen shrimp, marine fish, shellfish and ready-to-cook seafood from Marea Foods."/>
+  <meta name="theme-color" content="#071e2a"/>
+  <meta property="og:title" content="Marea Foods | Premium frozen seafood"/>
+  <meta property="og:description" content="Six seafood categories, one ocean of possibilities."/>
+  <link rel="icon" href="/images/marea-brand.webp"/>
+  <link rel="preload" href="/images/ocean-hero.webp" as="image" fetchpriority="high"/>
+  <link rel="prefetch" href="/shop" />
+  <script is:inline>try{if(sessionStorage.getItem('marea-motion')==='on')document.documentElement.dataset.motionOptIn='true'}catch(e){}</script>
+</head>
+<body>
+<a class="skip-link" href="#main">Skip to content</a>
+<header class="topbar">
+  <div class="nav-frame">
+    <a class="brand" href="/" aria-label="Marea Foods home"><span class="brand-emblem" aria-hidden="true"></span></a>
+    <nav id="main-nav" aria-label="Main navigation"><a href="/" aria-current="page">Home</a><a href="/shop">Shop seafood</a><a href="#about">Our story</a><a href="#quality">Our quality</a><a href="#contact">Contact</a></nav>
+    <div class="nav-tools"><a class="basket" href="/shop?basket=open" aria-label="Open quote basket"><span class="bag-icon" aria-hidden="true"></span><span class="basket-label">Basket</span><b id="basket-count">0</b></a><button id="menu-toggle" class="menu-toggle" aria-label="Open menu" aria-controls="main-nav" aria-expanded="false"><span></span><span></span></button></div>
+  </div>
+</header>
+<main id="main">
+<section class="experience" id="ocean-experience" aria-label="Discover Marea Foods" data-engine="static" data-mode="static">
+  <div class="tank-viewport">
+    <div class="tank-photo" aria-hidden="true"></div>
+    <div class="tank-render" aria-hidden="true"></div>
+    <div class="tank-shade" aria-hidden="true"></div>
+    <section class="scene scene-one" aria-labelledby="hero-title" data-bubbles="hero">
+      <div class="scene-inner">
+        <div class="hero-copy">
+          <p class="kicker">Premium frozen seafood</p>
+          <h1 id="hero-title"><span>The ocean,</span><span>beautifully</span><span>preserved.</span></h1>
+          <p class="hero-desc">Discover an exceptional collection of seafood, from succulent prawns to favourite coastal fish — premium frozen formats for your kitchen and business.</p>
+          <div class="hero-actions"><a class="button gold" href="/shop">Shop seafood <span aria-hidden="true">↗</span></a><a class="button glass" href="#collections">Explore the collection <span aria-hidden="true">↓</span></a></div>
+        </div>
+      </div>
+      <div class="scene-foot"><span>IQF &amp; block frozen</span><a class="scroll-cue" href="#collections"><i aria-hidden="true"></i> Scroll to dive</a><span class="water-instruction"><span class="static-hint">−18°C or below</span><button type="button" class="water-motion-toggle" aria-pressed="false">Enable water motion</button><span class="mouse-hint">Move your cursor to stir the water</span><span class="touch-hint">Touch the water</span></span></div>
+    </section>
+    <section class="scene scene-two" aria-labelledby="dive-title" data-bubbles="scene">
+      <div class="scene-inner second-copy">
+        <p class="kicker">The Marea collection</p>
+        <h2 id="dive-title">From the ocean<br/>to your table.</h2>
+        <p>Six families of carefully selected seafood. Explore your next signature dish, from everyday favourites to exceptional menus.</p>
+        <a class="button gold" href="#collections">Discover the range <span aria-hidden="true">↓</span></a>
+      </div>
+    </section>
+  </div>
+</section>
+<section id="collections" class="collection content-width">
+  <div class="section-heading"><div><p class="kicker">Our seafood</p><h2>Six ways to<br/>taste the ocean.</h2></div><p>Find the right seafood for your menu. Browse our complete range of premium frozen products.</p></div>
+  <div class="category-grid">
+    {featured.map(c=><a class="category-card" href={'/shop?category='+c.id}><div class="category-photo" style={'background-position:'+c.position} role="img" aria-label={c.name}></div><div class="category-content"><span class="product-count">{c.products.length} products</span><h3>{c.name}</h3><span class="category-tagline">{c.tagline}</span></div><span class="category-arrow" aria-hidden="true">↗</span></a>)}
+  </div>
+  <div class="section-action"><a class="button outline" href="/shop">Browse all seafood <span aria-hidden="true">↗</span></a></div>
+</section>
+<section id="catch" class="deep-chapter deep-catch" data-bubbles="deep" aria-labelledby="catch-title">
+  <div class="content-width deep-inner">
+    <figure class="deep-figure deep-figure-landscape" data-reveal>
+      <div class="deep-art deep-art-surface" data-water-art data-waterline="0.54" data-strength="0.78">
+        <img src="/images/seafood-2.jpg" width="1200" height="900" loading="lazy" decoding="async" alt="Fresh seafood from Marea, from tide to table"/>
+      </div>
+      <figcaption class="deep-caption"><span>From tide to table</span> Carefully handled seafood, kept cold from source to kitchen.</figcaption>
+    </figure>
+    <div class="deep-copy" data-reveal>
+      <p class="kicker">From source to cold chain</p>
+      <h2 id="catch-title">Fresh from the water.<br/><em>Frozen at its best.</em></h2>
+      <p class="lead">Every Marea product starts with the right catch. We select for quality, freeze fast to lock in taste and texture, and keep the cold chain steady all the way to you.</p>
+      <ul class="deep-points">
+        <li><strong>Chosen at the source</strong><span>Coastal favourites and premium species, selected for firm flesh and clean flavour.</span></li>
+        <li><strong>Chilled fast, kept cold</strong><span>Freezing starts quickly after landing. Storage stays at −18°C or below.</span></li>
+        <li><strong>Ready for your kitchen</strong><span>Whole, cut, IQF or block frozen — packed for home cooks and professional kitchens.</span></li>
+      </ul>
+      <div class="deep-actions"><a class="button gold" href="/shop">Shop the catch <span aria-hidden="true">↗</span></a><a class="button glass" href="#quality">See our quality <span aria-hidden="true">↓</span></a></div>
+    </div>
+  </div>
+</section>
+<section id="deep" class="deep-chapter deep-abyss" data-bubbles="deep" aria-labelledby="deep-title">
+  <div class="content-width deep-inner deep-inner-reverse">
+    <div class="deep-copy" data-reveal>
+      <p class="kicker">Deep-sea quality</p>
+      <h2 id="deep-title">So fresh, it tastes<br/>like the <em>open sea.</em></h2>
+      <p class="lead">Frozen seafood is only as good as the moment it is frozen. Our range is built around that moment — clean water, quick freezing and a cold chain that never breaks.</p>
+      <div class="deep-stats">
+        <div><strong>−18°C</strong><span>or colder, all the way to you</span></div>
+        <div><strong>6</strong><span>seafood collections</span></div>
+        <div><strong>30</strong><span>products in the range</span></div>
+      </div>
+      <div class="deep-actions"><a class="button gold" href="/shop">Build your basket <span aria-hidden="true">↗</span></a><a class="button glass" href="#contact">Talk to our team <span aria-hidden="true">→</span></a></div>
+    </div>
+    <figure class="deep-figure deep-figure-portrait" data-reveal>
+      <div class="deep-art" data-water-art data-waterline="0.13" data-strength="0.9">
+        <img src="/images/deep-fish.webp" width="760" height="1040" loading="lazy" decoding="async" alt="A silver fish swimming under a rippling waterline in deep blue water with rising bubbles"/>
+      </div>
+      <figcaption class="deep-caption"><span>Deep &amp; cold</span> A silver fish under a rippling waterline.</figcaption>
+    </figure>
+  </div>
+</section>
+<section id="about" class="story">
+  <div class="content-width story-grid"><div class="story-image"><div class="category-photo" style="background-position:0% 0%" role="img" aria-label="Premium prawns on ice"></div></div><div><p class="kicker">Meet Marea Foods</p><h2>Bringing the<br/>ocean closer.</h2><p class="lead">Marea Foods brings together a premium range of IQF and block-frozen seafood for the Indian market.</p><p>Our collection spans marine and freshwater favourites, prawns, cephalopods, shellfish and convenient value-added products. Discover seafood options for home kitchens, foodservice and businesses.</p><a class="button outline" download href="/catalog.pdf">View product catalog <span aria-hidden="true">↓</span></a></div></div>
+</section>
+<section class="kitchen-notes content-width" aria-labelledby="kitchen-title">
+  <div class="section-heading"><div><p class="kicker">Made for real kitchens</p><h2 id="kitchen-title">Simple choices.<br/>Beautiful results.</h2></div><p>Whether you cook at home or for a full service menu, Marea makes it easy to pick the right seafood format and plan with confidence.</p></div>
+  <div class="kitchen-grid">
+    <article class="kitchen-card"><span class="kitchen-tag">For home cooks</span><h3>Easy weeknight favourites</h3><p>Pick ready-to-cook options and familiar cuts that go from freezer to pan with less prep.</p></article>
+    <article class="kitchen-card"><span class="kitchen-tag">For chefs &amp; buyers</span><h3>Reliable menu planning</h3><p>Source by category, confirm format and availability, and build a quote basket in minutes.</p></article>
+    <article class="kitchen-card"><span class="kitchen-tag">For every order</span><h3>Handled with care</h3><p>Frozen formats, clear storage guidance, and a team that helps you choose the right product.</p></article>
+  </div>
+</section>
+<section id="quality" class="quality">
+  <div class="content-width quality-grid"><div><p class="kicker">From ocean to kitchen</p><h2>Quality,<br/>kept cold.</h2></div><article><h3>Frozen formats</h3><p>Individually quick-frozen and block-frozen options. Confirm the exact format with Marea.</p></article><article><h3>Cold-chain storage</h3><p>Keep frozen seafood at −18°C or below, as indicated in our catalog.</p></article><article><h3>Kitchen-ready choices</h3><p>Six seafood categories including value-added and ready-to-cook products.</p></article></div>
+</section>
+<section class="order-steps" aria-labelledby="order-title">
+  <div class="content-width">
+    <div class="section-heading"><div><p class="kicker">How it works</p><h2 id="order-title">From basket<br/>to delivery plan.</h2></div><p>A simple way to source seafood. Choose products, send your request, and our team will confirm the details with you.</p></div>
+    <div class="order-grid">
+      <article class="order-card"><span class="order-num">01</span><h3>Browse &amp; choose</h3><p>Explore six seafood categories and add the products you need to your basket.</p></article>
+      <article class="order-card"><span class="order-num">02</span><h3>Request a quote</h3><p>Send your basket on WhatsApp or through the inquiry form with your quantity needs.</p></article>
+      <article class="order-card"><span class="order-num">03</span><h3>Confirm &amp; receive</h3><p>We confirm availability, format and pricing, then help you plan the right order.</p></article>
+    </div>
+  </div>
+</section>
+<section class="contact">
+ <div class="content-width contact-inner"><div><h2>Your next great<br/>seafood menu awaits.</h2><p>Request product availability, specifications and a personalised quote.</p></div><a class="button gold" href="/shop">Build your basket <span aria-hidden="true">↗</span></a></div>
+</section>
+</main>
+<footer id="contact"><div class="content-width footer-grid"><div><span class="brand-emblem" aria-label="Marea Foods"></span><p>Premium frozen seafood for the Indian market.</p></div><div><h3>Explore</h3><a href="/shop">Shop collection</a><a href="#about">About Marea</a><a href="#quality">Quality &amp; storage</a></div><div><h3>Let's talk seafood</h3><a href="tel:+918792668343">+91 87926 68343</a><a href="https://wa.me/918792668343" target="_blank" rel="noreferrer">WhatsApp sales</a><a href="/catalog.pdf" download>Product catalog</a></div></div><div class="content-width footer-bottom"><span>© {new Date().getFullYear()} Marea Foods.</span><span>Keep frozen at −18°C or below.</span></div></footer>
+<button type="button" class="motion-pill" data-motion-pill hidden>Animations are paused. Tap to turn them on.</button>
+<script>
+  import '../scripts/landing';
+</script>
+</body>
+</html>

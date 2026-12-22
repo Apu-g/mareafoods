@@ -1,0 +1,6 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {RippleField} from '../landing/src/scripts/ripple-field.mjs';
+test('cursor pushes the water down at its center and raises surrounding water',()=>{const s=new RippleField(120,72);s.setAspect(1.8);s.repel(.5,.5,.5,.08);assert.ok(s.heightAt(.5,.5)<-.35);assert.ok(s.heightAt(.54,.5)>.005);assert.ok(Math.abs(s.h.reduce((a,b)=>a+b,0))<.003);assert.ok(s.energy()>.00001)});
+test('propagating wake moves beyond initial local pressure footprint and decays',()=>{const s=new RippleField(100,70);s.setAspect(1.5);s.repel(.5,.5,.5,.06);assert.equal(s.heightAt(.66,.5),0);let reached=0;for(let i=0;i<80;i++){s.step();reached=Math.max(reached,Math.abs(s.heightAt(.66,.5)))}assert.ok(reached>.001);const peak=s.energy();for(let i=0;i<800;i++)s.step();assert.ok(s.energy()<peak*.1);assert.ok(s.h.every(Number.isFinite));});
+test('many fast pointer moves stay finite; texture packs center height and gradients',()=>{const s=new RippleField(64,96);s.setAspect(.51);for(let i=0;i<300;i++){s.repel(.5+.35*Math.sin(i*.18),.5+.33*Math.cos(i*.23),.4,.07);s.step()}s.encode();assert.ok(s.h.every(Number.isFinite));assert.ok(s.h.every(v=>Math.abs(v)<=.861));assert.equal(s.pixels.length,64*96*4);assert.ok(s.pixels.some((v,i)=>i%4===1&&v!==128));});

@@ -1,0 +1,4 @@
+import {test} from 'node:test';import assert from 'node:assert/strict';import {WaterField} from '../lib/water-field.ts';
+test('liquid disturbance propagates into neighboring cells',()=>{const f=new WaterField(48,28);f.disturb(.5,.5,.7,2);const x=Math.round(.5*47),y=Math.round(.5*27);assert.equal(f.sample(x+4,y),0);for(let i=0;i<13;i++)f.step();assert.ok(Math.abs(f.sample(x+4,y))>.0001);assert.ok(f.energy()>0);});
+test('height field remains bounded and encodes valid texture data',()=>{const f=new WaterField(48,28);for(let i=0;i<180;i++){if(i%5===0)f.disturb(.5,.5,1,4);f.step()}const data=f.encode();assert.equal(data.length,48*28);assert.ok(Math.abs(f.sample(24,14))<=1);assert.ok(Number.isFinite(f.energy()));});
+test('waves decay rather than accumulate after impulses stop',()=>{const f=new WaterField(48,28);f.disturb(.5,.5,.7,4);for(let i=0;i<10;i++)f.step();const before=f.energy();for(let i=0;i<360;i++)f.step();assert.ok(f.energy()<before*.75);});
