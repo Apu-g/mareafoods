@@ -74,10 +74,10 @@ if(stage&&host&&first&&second){
    if(c.signal.aborted||!visible){instance.dispose();return}
    stage.dataset.renderer=preferCanvas?'canvas2d':'webgl';
    engine=instance;loading=false;
-   const initial=stage.dataset.mode!=='enhanced';stage.dataset.mode='enhanced';measure();
+   stage.dataset.mode='enhanced';measure();
    lastY=scrollY;last=0;progress=clamp((scrollY-top+headerHeight)/travel);lastProgress=-1;
    layout(progress);stage.dataset.progress=progress.toFixed(3);engine.paint(performance.now(),1/60,progress,0);
-   stage.dataset.engine='running';if(initial&&progress<.04)first.setAttribute('data-entered','');raf=requestAnimationFrame(loop);
+   stage.dataset.engine='running';raf=requestAnimationFrame(loop);
   }catch(err){if(c.signal.aborted)return;failed=true;stage.dataset.fallbackReason='all-renderers-unavailable';staticMode()}
   finally{if(controller===c)loading=false}
  };
@@ -115,11 +115,14 @@ if(motionPill){
 // Deep sections fade in as they enter the screen.
 const revealEls=[...document.querySelectorAll('[data-reveal]')];
 if(revealEls.length){
+ // Keep anything already on screen visible, so adding the reveal class never causes a blink.
+ const onScreen=el=>{const r=el.getBoundingClientRect();return r.bottom>0&&r.top<innerHeight*.9};
+ revealEls.forEach(el=>{if(onScreen(el))el.classList.add('is-inview')});
  document.documentElement.classList.add('has-reveal');
  if(reduced.matches&&!storedMotion())revealEls.forEach(el=>el.classList.add('is-inview'));
  else{
   const rio=new IntersectionObserver(entries=>{for(const e of entries){if(e.isIntersecting){e.target.classList.add('is-inview');rio.unobserve(e.target)}}},{rootMargin:'0px 0px -10% 0px',threshold:0.12});
-  revealEls.forEach(el=>rio.observe(el));
+  revealEls.forEach(el=>{if(!el.classList.contains('is-inview'))rio.observe(el)});
   addEventListener('marea-motion',()=>revealEls.forEach(el=>el.classList.add('is-inview')));
  }
 }

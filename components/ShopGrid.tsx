@@ -14,7 +14,10 @@ const BUBBLES=[
  {x:'5%',y:'9%',s:20,d:17,delay:-2},{x:'92%',y:'7%',s:28,d:20,delay:-7},{x:'13%',y:'32%',s:13,d:13,delay:-5},{x:'87%',y:'29%',s:16,d:15,delay:-10},
  {x:'3%',y:'54%',s:32,d:23,delay:-12},{x:'95%',y:'57%',s:22,d:18,delay:-4},{x:'11%',y:'73%',s:17,d:14,delay:-8},{x:'89%',y:'81%',s:30,d:21,delay:-15},
  {x:'7%',y:'91%',s:14,d:12,delay:-1},{x:'79%',y:'93%',s:20,d:19,delay:-6},{x:'31%',y:'5%',s:11,d:11,delay:-3},{x:'67%',y:'12%',s:12,d:12,delay:-9},
- {x:'22%',y:'46%',s:9,d:10,delay:-11},{x:'74%',y:'44%',s:10,d:11,delay:-2},{x:'42%',y:'88%',s:9,d:11,delay:-13},{x:'58%',y:'24%',s:8,d:10,delay:-5}
+ {x:'22%',y:'46%',s:9,d:10,delay:-11},{x:'74%',y:'44%',s:10,d:11,delay:-2},{x:'42%',y:'88%',s:9,d:11,delay:-13},{x:'58%',y:'24%',s:8,d:10,delay:-5},
+ {x:'16%',y:'18%',s:24,d:19,delay:-14},{x:'83%',y:'17%',s:12,d:12,delay:-7},{x:'2%',y:'40%',s:15,d:16,delay:-3},{x:'97%',y:'44%',s:18,d:17,delay:-9},
+ {x:'9%',y:'63%',s:26,d:22,delay:-16},{x:'91%',y:'68%',s:13,d:14,delay:-5},{x:'18%',y:'85%',s:19,d:18,delay:-11},{x:'84%',y:'88%',s:15,d:15,delay:-2},
+ {x:'48%',y:'7%',s:10,d:11,delay:-4},{x:'55%',y:'72%',s:11,d:13,delay:-8}
 ];
 const FORMATS=[
  {id:'all',label:'All formats',test:()=>true},
@@ -31,10 +34,14 @@ const Fish=({className}:{className:string})=> <svg className={className} viewBox
 function SeaLayer(){
  return <div className="market-sea" aria-hidden="true">
   <div className="sea-glow sea-glow-a"/><div className="sea-glow sea-glow-b"/><div className="sea-glow sea-glow-c"/>
+  <div className="sea-photo sea-photo-a"><img src="/images/seafood-1.jpg" alt="" width={680} height={900} loading="lazy" decoding="async"/></div>
+  <div className="sea-photo sea-photo-b"><img src="/images/seafood-2.jpg" alt="" width={1000} height={1333} loading="lazy" decoding="async"/></div>
   <div className="sea-layer">
    {BUBBLES.map((b,i)=><span key={i} className="market-bubble" style={{'--x':b.x,'--y':b.y,'--s':b.s,'--d':b.d,'--delay':b.delay} as CSSProperties}/>)}
    <Fish className="sea-fish sea-fish-a"/>
    <Fish className="sea-fish sea-fish-b"/>
+   <Fish className="sea-fish sea-fish-c"/>
+   <Fish className="sea-fish sea-fish-d"/>
   </div>
   <div className="sea-floor"/>
  </div>;
@@ -42,8 +49,8 @@ function SeaLayer(){
 
 function RowDecor({tone}:{tone:string}){
  return <div className="row-decor" aria-hidden="true">
-  <div className={'sea-item row-sea row-sea-1 '+tone}><img src="/images/products/marine-6.webp" alt="" width={190} height={190} loading="lazy" decoding="async"/></div>
-  <div className={'sea-item row-sea row-sea-2 '+tone}><img src="/images/products/shrimp-2.webp" alt="" width={170} height={170} loading="lazy" decoding="async"/></div>
+  <div className={'sea-item row-sea row-sea-1 '+tone}><img src="/images/seafood-1.jpg" alt="" width={190} height={190} loading="lazy" decoding="async"/></div>
+  <div className={'sea-item row-sea row-sea-2 '+tone}><img src="/images/seafood-2.jpg" alt="" width={170} height={170} loading="lazy" decoding="async"/></div>
   <div className={'sea-item row-sea row-sea-3 '+tone}><Knife/></div>
   <div className={'sea-item row-sea row-sea-4 '+tone}><Lemon/></div>
   <div className={'sea-item row-sea row-sea-5 '+tone}><Herb/></div>
@@ -52,7 +59,7 @@ function RowDecor({tone}:{tone:string}){
 
 function Row({id,eyebrow,title,note,items,tone,onOpen,saved,onToggleSave}:{id:string;eyebrow:string;title:string;note?:string;items:Product[];tone?:string;onOpen:(p:Product)=>void;saved:string[];onToggleSave:(id:string)=>void}){
  if(!items.length)return null;
- return <section className={'market-row'+(tone?' market-row-'+tone:'')} aria-labelledby={'row-'+id}>
+ return <section className={'market-row'+(tone?' market-row-'+tone:'')} aria-labelledby={'row-'+id} data-reveal>
   <RowDecor tone={tone||''}/>
   <div className="market-row-head">
    <div><p className="market-kicker">{eyebrow}</p><h3 id={'row-'+id}>{title}</h3>{note&&<p className="market-row-note">{note}</p>}</div>
@@ -101,6 +108,8 @@ export default function ShopGrid({products,initialCategory}:{products:Product[];
   if(sort==='az')a=a.toSorted((a,b)=>a.name.localeCompare(b.name));
   if(sort==='za')a=a.toSorted((a,b)=>b.name.localeCompare(a.name));
   if(sort==='category')a=a.toSorted((a,b)=>a.categoryName.localeCompare(b.categoryName)||a.name.localeCompare(b.name));
+  if(sort==='price-asc')a=a.toSorted((a,b)=>(a.price||Number.POSITIVE_INFINITY)-(b.price||Number.POSITIVE_INFINITY)||a.name.localeCompare(b.name));
+  if(sort==='price-desc')a=a.toSorted((a,b)=>(b.price||0)-(a.price||0)||a.name.localeCompare(b.name));
   return a;
  },[products,category,fmt,savedOnly,saved,query,sort]);
  const rows=useMemo(()=>{
@@ -115,6 +124,20 @@ export default function ShopGrid({products,initialCategory}:{products:Product[];
  const browse=!searching&&category==='all'&&formatGroup==='all'&&sort==='catalog'&&view==='grid'&&!savedOnly;
  const dirty=category!=='all'||searching||formatGroup!=='all'||sort!=='catalog'||view!=='grid'||savedOnly;
  const resetAll=()=>{setCategory('all');setQuery('');setFormatGroup('all');setSort('catalog');setView('grid');setSavedOnly(false)};
+
+ // Grouped fade-in on scroll. Only enabled after JS starts, so content stays visible without it.
+ useEffect(()=>{
+  const el=root.current;if(!el)return;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches&&document.documentElement.dataset.motionOptIn!=='true';
+  const targets=Array.from(el.querySelectorAll<HTMLElement>('[data-reveal]'));
+  if(reduced||!('IntersectionObserver' in window)){targets.forEach(t=>t.classList.add('is-inview'));return}
+  el.classList.add('reveal-ready');
+  const io=new IntersectionObserver(entries=>{
+   for(const entry of entries){if(entry.isIntersecting){entry.target.classList.add('is-inview');io.unobserve(entry.target)}}
+  },{threshold:.08,rootMargin:'0px 0px -6% 0px'});
+  targets.forEach(t=>io.observe(t));
+  return ()=>io.disconnect();
+ },[]);
 
  // Pause the ambient sea layer while the catalogue is off screen.
  useEffect(()=>{
@@ -133,7 +156,7 @@ export default function ShopGrid({products,initialCategory}:{products:Product[];
  return <section id="collection" className="market-catalog" ref={root}>
   <SeaLayer/>
   <div className="market-wrap market-catalog-wrap">
-   <div className="market-section-heading market-catalog-heading">
+   <div className="market-section-heading market-catalog-heading" data-reveal>
     <div><p className="market-kicker">The Marea sea market</p><h2>Find your favourite catch.</h2></div>
     <p>Six collections of frozen seafood. Filter the counter, search for a favourite, then build a quote basket — pricing is confirmed by our team.</p>
    </div>
@@ -161,7 +184,7 @@ export default function ShopGrid({products,initialCategory}:{products:Product[];
      <div className="market-filter-field market-filter-sort">
       <span><SlidersHorizontal size={14}/> Sort</span>
       <select aria-label="Sort products" value={sort} onChange={e=>setSort(e.target.value)}>
-       <option value="catalog">Featured</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="category">By collection</option>
+       <option value="catalog">Featured</option><option value="price-asc">Price: starting low</option><option value="price-desc">Price: high to low</option><option value="az">Name A–Z</option><option value="za">Name Z–A</option><option value="category">By collection</option>
       </select>
      </div>
      <button type="button" className="market-filter-saved" aria-pressed={savedOnly} aria-label={'Show saved seafood, '+saved.length+' saved'} onClick={()=>setSavedOnly(v=>!v)}>
@@ -176,14 +199,14 @@ export default function ShopGrid({products,initialCategory}:{products:Product[];
    </div>
 
    <div className="market-results" id="products">
-    <div className="market-collections" aria-label="Product categories">
+    <div className="market-collections" aria-label="Product categories" data-reveal>
      {categories.map(c=><button className="market-collection" key={c.id} aria-pressed={category===c.id} aria-label={c.name} onClick={()=>{setCategory(category===c.id?'all':c.id);setSavedOnly(false)}}>
       <div className="market-collection-photo" aria-hidden="true"><SeafoodImage index={c.imageIndex} label=""/><span><ArrowUpRight size={17}/></span></div>
       <span className="market-collection-name">{c.name}</span><span className="market-collection-count">{categoryCounts[c.id]||0} products</span>
      </button>)}
     </div>
 
-    <div className="market-results-heading">
+    <div className="market-results-heading" data-reveal>
      <div><p className="market-kicker">{savedOnly?'Saved for later':activeCollection?'Your collection':'The full catalogue'}</p><h2>{savedOnly?'Your saved seafood':activeCollection?.name||'All seafood'}</h2></div>
      <div className="market-results-tools">
       {activeCollection&&<span className="market-results-note">{activeCollection.tagline}</span>}
@@ -195,7 +218,7 @@ export default function ShopGrid({products,initialCategory}:{products:Product[];
     {browse
      ?<div className="market-rows">
        <Row id="deals" eyebrow="This week's picks" title="Today's sea market deals" note="Popular cuts and value packs chosen by our team." items={rows.featured} tone="deals" onOpen={openProduct} saved={saved} onToggleSave={toggleSaved}/>
-       <div className="market-promo">
+       <div className="market-promo" data-reveal>
         <div className="market-promo-copy"><p className="market-kicker">Cook it together</p><h3>From our kitchen to yours.</h3><p>Ask for cut sizes, recipe ideas or a mix of products for your menu. Our team replies with availability and a quote.</p></div>
         <a className="market-promo-btn" href="/#contact"><Sparkles size={17}/> Talk to our team <ArrowUpRight size={16}/></a>
         <div className="market-promo-decor" aria-hidden="true"><span className="sea-item sea-knife"><Knife/></span><span className="sea-item sea-lemon"><Lemon/></span><span className="sea-item sea-herb"><Herb/></span></div>
@@ -204,7 +227,7 @@ export default function ShopGrid({products,initialCategory}:{products:Product[];
        <Row id="popular" eyebrow="Loved by kitchens" title="Popular right now" note="The seafood our customers ask for most." items={rows.popular} tone="popular" onOpen={openProduct} saved={saved} onToggleSave={toggleSaved}/>
       </div>
      :displayed.length
-      ?<div key={category+'-'+formatGroup+'-'+sort+'-'+view+'-'+String(savedOnly)} className="market-grid" data-view={view}>{displayed.map((p,i)=><ProductCard product={p} key={p.id} index={i} onOpen={openProduct} saved={saved.includes(p.id)} onToggleSave={()=>toggleSaved(p.id)}/>)}</div>
+      ?<div key={category+'-'+formatGroup+'-'+sort+'-'+view+'-'+String(savedOnly)} className="market-grid" data-view={view} data-reveal>{displayed.map((p,i)=><ProductCard product={p} key={p.id} index={i} onOpen={openProduct} saved={saved.includes(p.id)} onToggleSave={()=>toggleSaved(p.id)}/>)}</div>
       :<div className="market-empty">
         {savedOnly?<Heart size={34}/>:<Search size={33}/>}
         <h3>{savedOnly?'No saved seafood yet':'No matching seafood'}</h3>

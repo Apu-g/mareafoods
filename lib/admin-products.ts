@@ -1,0 +1,99 @@
+import 'server-only';
+import {randomBytes} from 'node:crypto';
+import {revalidatePath} from 'next/cache';
+import {query} from './db';
+import {categories,type Product} from './catalog';
+import {invalidateProductsCache} from './products-server';
+import {putObject,deleteObject,storageConfigured} from './storage';
+
+export type AdminProduct=Product & {imageKey?:string|null};
+type Row={id:string;name:string;category:string;category_name:string;image_index:number;description:string;format:string;active:boolean;badge:string|null;price:string|number;image_url:string|null;image_key:string|null;sort_order:number;updated_at:string};
+
+const COLUMNS='id,name,category,category_name,image_index,description,format,active,badge,price,image_url,image_key,sort_order,updated_at';
+const SELECT='select '+COLUMNS+' from products';
+export const IMAGE_TYPES:Record<string,string>={ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/avif':'avif' };
+export const MAX_IMAGE_BYTES=5*1024*1024;
+
+function mapRow(r:Row):AdminProduct{
+ return {id:r.id,name:r.name,category:r.category,categoryName:r.category_name,imageIndex:r.image_index,description:r.description,format:r.format,active:r.active,badge:r.badge||undefined,price:Number(r.price)||0,imageUrl:r.image_url||null,imageKey:r.image_key||null};
+}
+export async function listProductsAdmin(){const rows=await query<Row>(SELECT+' order by image_index asc, sort_order asc, id asc');return rows.map(mapRow)}
+function slugify(v:string){return v.toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,42)}
+function refresh(id:string){
+ invalidateProductsCache();
+ revalidatePath('/');
+ revalidatePath('/shop');
+ revalidatePath('/shop/'+id);
+}
+export type ProductFields={id?:string;name?:string;category?:string;price?:string|number;description?:string;format?:string;badge?:string;active?:string|boolean;removeImage?:string|boolean};
+export async function upsertProduct(fields:ProductFields,file:File|null){
+ const name=String(fields.name??'').trim();
+ const category=String(fields.category??'').trim();
+ const cat=categories.find(c=>c.id===category);
+ const price=Number(String(fields.price??'').trim()||0);
+ const description=String(fields.description??'').trim();
+ const format=String(fields.format??'').trim();
+ const badge=String(fields.badge??'').trim();
+ const removeImage=fields.removeImage==='true'||fields.removeImage==='on'||fields.removeImage===true;
+ const active=fields.active==='false'?false:fields.active==='true'||fields.active==='on'||fields.active===true||fields.active===undefined;
+ if(name.length<2||name.length>120)throw new UserError('Name must be 2 to 120 characters.');
+ if(!cat)throw new UserError('Choose a valid collection.');
+ if(!Number.isFinite(price)||price<0||price>10_000_000)throw new UserError('Enter a valid starting price.');
+ if(description.length>700)throw new UserError('Description must be 700 characters or less.');
+ if(format.length>140)throw new UserError('Format must be 140 characters or less.');
+ if(badge.length>40)throw new UserError('Badge must be 40 characters or less.');
+ let id=String(fields.id??'').trim();
+ let existing:Row|undefined;
+ if(id){
+  if(!/^[a-z0-9][a-z0-9-]{1,59}$/.test(id))throw new UserError('Invalid product id.');
+  existing=(await query<Row>(SELECT+' where id = $1',[id]))[0];
+  if(!existing)throw new UserError('Product not found. Refresh the page and try again.');
+ }else{
+  if(file&&!storageConfigured())throw new UserError('Image storage is not configured. Set the AWS storage variables first.');
+  const base=slugify(name)||cat.id;
+  for(let attempt=0;attempt<8&&!id;attempt++){
+   const candidate=base.slice(0,44)+'-'+randomBytes(2).toString('hex');
+   const hit=await query('select 1 from products where id = $1',[candidate]);
+   if(!hit.length)id=candidate;
+  }
+  if(!id)throw new UserError('Could not create a product id. Try again.');
+ }
+ if(file&&!storageConfigured())throw new UserError('Image storage is not configured. Set the AWS storage variables first.');
+ let uploadedKey:string|null=null,imageUrl=existing?.image_url??null,imageKey=existing?.image_key??null;
+ if(file&&file.size>0){
+  if(!IMAGE_TYPES[file.type])throw new UserError('Upload a JPG, PNG, WebP or AVIF image.');
+  if(file.size>MAX_IMAGE_BYTES)throw new UserError('Image must be 5 MB or smaller.');
+  const key='products/'+id+'-'+Date.now()+'-'+randomBytes(3).toString('hex')+'.'+IMAGE_TYPES[file.type];
+  try{await putObject(key,new Uint8Array(await file.arrayBuffer()),file.type)}catch{throw new UserError('Image upload failed. Check the storage settings and try again.')}
+  uploadedKey=key;imageUrl='/api/media/'+key;imageKey=key;
+ }else if(removeImage){
+  imageUrl=null;imageKey=null;
+ }
+ const oldKey=existing?.image_key||null;
+ try{
+  if(existing){
+   await query('update products set name=$2,category=$3,category_name=$4,image_index=$5,description=$6,format=$7,badge=$8,price=$9,active=$10,image_url=$11,image_key=$12,updated_at=now() where id=$1',
+    [id,name,cat.id,cat.name,cat.imageIndex,description,format,badge||null,price,active,imageUrl,imageKey]);
+  }else{
+   const next=await query<{n:number}>('select coalesce(max(sort_order),0)+1 as n from products');
+   await query('insert into products (id,name,category,category_name,image_index,description,format,active,badge,price,image_url,image_key,sort_order) values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)',
+    [id,name,cat.id,cat.name,cat.imageIndex,description,format,active,badge||null,price,imageUrl,imageKey,next[0]?.n??1]);
+  }
+ }catch(err){
+  if(uploadedKey)await deleteObject(uploadedKey).catch(()=>{});
+  throw new UserError('Could not save the product. Try again.');
+ }
+ if(oldKey&&oldKey!==imageKey)await deleteObject(oldKey).catch(()=>{});
+ refresh(id);
+ const row=(await query<Row>(SELECT+' where id = $1',[id]))[0];
+ return mapRow(row);
+}
+export async function removeProduct(id:string){
+ const existing=(await query<Row>(SELECT+' where id = $1',[id]))[0];
+ if(!existing)throw new UserError('Product not found.');
+ await query('delete from products where id = $1',[id]);
+ if(existing.image_key)await deleteObject(existing.image_key).catch(()=>{});
+ refresh(id);
+ return {ok:true};
+}
+export class UserError extends Error{}

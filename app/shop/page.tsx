@@ -2,11 +2,11 @@ import type {Metadata} from 'next';
 import {Download,ArrowDown,ArrowRight,Snowflake} from 'lucide-react';
 import ShopGrid from '@/components/ShopGrid';
 import WaterArt from '@/components/WaterArt';
-import {getProducts,categories} from '@/lib/products-server';
+import {getProductsFresh,categories} from '@/lib/products-server';
 export const metadata:Metadata={title:'Shop premium seafood'};
 export const revalidate=300;
 export default async function Shop(){
- const products=await getProducts();
+ const products=await getProductsFresh();
  const category='all';
  return <main id="main" className="market-page">
   <section className="market-hero">

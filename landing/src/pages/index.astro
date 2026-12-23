@@ -15,8 +15,11 @@ const featured=categories.map((c,i)=>({...c,position:(i%3)*50+'% '+(i>=3?100:0)+
   <meta property="og:description" content="Six seafood categories, one ocean of possibilities."/>
   <link rel="icon" href="/images/marea-brand.webp"/>
   <link rel="preload" href="/images/ocean-hero.webp" as="image" fetchpriority="high"/>
+  <link rel="preload" href="/fonts/fraunces-latin.woff2" as="font" type="font/woff2" crossorigin/>
+  <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin/>
   <link rel="prefetch" href="/shop" />
   <script is:inline>try{if(sessionStorage.getItem('marea-motion')==='on')document.documentElement.dataset.motionOptIn='true'}catch(e){}</script>
+  <script src="/water-boot.js" defer></script>
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>

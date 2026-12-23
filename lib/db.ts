@@ -1,13 +1,18 @@
 import 'server-only';
-import { MongoClient, type Db } from 'mongodb';
-const g=globalThis as typeof globalThis & {mareaMongo?:Promise<MongoClient>};
-export function mongoConfigured(){return Boolean(process.env.MONGODB_URI?.trim())}
-export async function database():Promise<Db>{
- const uri=process.env.MONGODB_URI?.trim();
- if(!uri)throw new Error('database not configured');
- if(!g.mareaMongo){
-  const client=new MongoClient(uri,{serverSelectionTimeoutMS:900,connectTimeoutMS:900,maxPoolSize:10});
-  g.mareaMongo=client.connect().catch(async error=>{delete g.mareaMongo;await client.close().catch(()=>{});throw error});
+import {Pool, type QueryResultRow} from 'pg';
+
+const g=globalThis as typeof globalThis & {mareaPool?:Pool};
+export function databaseConfigured(){return Boolean((process.env.DATABASE_URL||process.env.POSTGRES_URL||'').trim())}
+export function pool(){
+ const url=(process.env.DATABASE_URL||process.env.POSTGRES_URL||'').trim();
+ if(!url)throw new Error('database not configured');
+ if(!g.mareaPool){
+  g.mareaPool=new Pool({connectionString:url,max:6,idleTimeoutMillis:20_000,connectionTimeoutMillis:4_000,ssl:url.includes('localhost')||url.includes('127.0.0.1')?undefined:{rejectUnauthorized:false}});
+  g.mareaPool.on('error',()=>{});
  }
- return (await g.mareaMongo).db(process.env.MONGODB_DB||'marea_foods');
+ return g.mareaPool;
+}
+export async function query<T extends QueryResultRow=QueryResultRow>(text:string,params?:unknown[]){
+ const res=await pool().query<T>(text,params as never);
+ return res.rows;
 }

@@ -29,3 +29,7 @@ seafood2.jpg
 part bubble.jpg
 .DS_Store
 .directory
+.neon
+
+# Sealed local secrets
+.secrets/

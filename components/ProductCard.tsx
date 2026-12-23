@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import {ArrowUpRight,Heart} from 'lucide-react';
-import type {Product} from '@/lib/catalog';
+import {formatPrice,type Product} from '@/lib/catalog';
 import ProductImage from './ProductImage';
 import {AddButton} from './Cart';
 
@@ -23,7 +23,7 @@ export default function ProductCard({product:p,index=0,onOpen,saved=false,onTogg
     ?<button type="button" className="market-card-title" onClick={()=>onOpen(p)}>{p.name}</button>
     :<Link className="market-card-title" href={'/shop/'+p.id} prefetch={false}>{p.name}</Link>}
    <p className="market-card-format">{p.format||(p.category==='ready'?'Frozen, ready-to-cook':'IQF / block frozen')}</p>
-   <div className="market-card-bottom"><span>Price on request</span><AddButton product={p}/></div>
+   <div className="market-card-bottom"><span>{p.price>0?'From '+formatPrice(p.price):'Price on request'}</span><AddButton product={p}/></div>
   </div>
  </article>
 }

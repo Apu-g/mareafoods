@@ -7,7 +7,7 @@ import {getProducts} from '@/lib/products-server';
 import {AddButton} from '@/components/Cart';
 import ProductImage from '@/components/ProductImage';
 import ProductCard from '@/components/ProductCard';
-import {WHATSAPP} from '@/lib/catalog';
+import {WHATSAPP,formatPrice} from '@/lib/catalog';
 export const dynamic='force-dynamic';
 const catalog=cache(getProducts);
 export async function generateMetadata({params}:{params:Promise<{id:string}>}):Promise<Metadata>{const {id}=await params;const p=(await catalog()).find(x=>x.id===id);return p?{title:p.name,description:'Explore '+p.name+' from Marea Foods. Request current pricing, specifications and availability.'}:{title:'Product not found'}}
@@ -17,7 +17,7 @@ export default async function ProductPage({params}:{params:Promise<{id:string}>}
   <Link href="/shop" className="market-back"><ArrowLeft size={18}/> All seafood</Link>
   <section className="market-detail-grid">
    <div><div className="market-detail-photo"><ProductImage product={p} priority/></div><p className="market-image-note">Illustrative product photography. Actual appearance and cut may vary.</p></div>
-   <div className="market-detail-copy"><p className="market-kicker">{p.categoryName}</p><h1>{p.name}</h1><p className="market-detail-price">Price on request</p><p className="market-detail-description">{p.description}</p>
+   <div className="market-detail-copy"><p className="market-kicker">{p.categoryName}</p><h1>{p.name}</h1><p className="market-detail-price">{p.price>0?'Starting from '+formatPrice(p.price):'Price on request'}</p><p className="market-detail-description">{p.description}</p>
     <dl className="market-specs"><div><dt>Product format</dt><dd>{p.format}</dd></div><div><dt>Storage</dt><dd><Snowflake size={16}/> −18°C or below</dd></div><div><dt>Pack size & availability</dt><dd>Confirm with our team</dd></div></dl>
     <div className="market-detail-actions"><AddButton product={p} large/><a href={'https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('Hello Marea Foods, I would like details about '+p.name)} className="market-secondary" target="_blank" rel="noreferrer"><MessageCircle size={18}/> Ask about this product</a></div>
    </div>

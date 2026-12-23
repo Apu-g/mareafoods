@@ -7,6 +7,8 @@ const browser=await chromium.launch({headless:true,args:['--no-sandbox']});const
 try{
  const desktop=await browser.newPage({viewport:{width:1440,height:900},deviceScaleFactor:1});desktop.on('pageerror',e=>errors.push(e.message));desktop.on('console',m=>{if(m.type()==='error'&&/hydration|Failed to load resource/i.test(m.text()))errors.push(m.text())});
  await desktop.goto(base+'/shop',{waitUntil:'networkidle'});
+ // First visit plays the water splash loader before the shop is interactive.
+ await desktop.waitForFunction(()=>!document.querySelector('#marea-water-loader'),null,{timeout:9000});
  await desktop.getByRole('heading',{name:'Premium seafood. More possibilities.'}).waitFor();
  assert.equal(await desktop.locator('.product-card').count(),30);
  assert.equal(await desktop.locator('.market-collection').count(),6);

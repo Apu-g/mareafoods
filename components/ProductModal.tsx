@@ -1,8 +1,7 @@
 'use client';
 import {useEffect,useRef} from 'react';
 import {X,Snowflake,MessageCircle,Heart} from 'lucide-react';
-import type {Product} from '@/lib/catalog';
-import {WHATSAPP} from '@/lib/catalog';
+import {WHATSAPP,formatPrice,type Product} from '@/lib/catalog';
 import ProductImage from './ProductImage';
 import {AddButton} from './Cart';
 
@@ -29,7 +28,7 @@ export default function ProductModal({product:p,onClose,saved=false,onToggleSave
    <div className="product-panel-copy">
     <p className="market-kicker">{p.categoryName}</p>
     <h2>{p.name}</h2>
-    <p className="product-panel-price">Price on request</p>
+    <p className="product-panel-price">{p.price>0?'Starting from '+formatPrice(p.price):'Price on request'}</p>
     <p className="product-panel-brief">{p.description}</p>
     <dl className="product-panel-specs">
      <div><dt>Pack format</dt><dd>{p.format||'IQF / block frozen'}</dd></div>

@@ -2,8 +2,6 @@
    Motion is CSS transforms + one WebGL living picture in the hero. The ambient
    sea layer pauses off screen and stays off when the visitor prefers reduced
    motion (unless they turn motion on with the pill). */
-@view-transition{navigation:auto}
-.site-header{view-transition-name:site-header}
 
 .market-page{
  --sea-abyss:#041822;--sea-deep:#072a38;--sea:#0c4354;--sea-mid:#1a6e82;--sea-light:#6fc8d8;
@@ -402,3 +400,30 @@
 
 
 @media(prefers-reduced-motion:reduce){.market-hero::after,.market-hero-sea span,.hero-float,.sea-item,.market-bubble,.sea-fish,.market-card,.market-row,.market-promo,.market-hero-copy,.market-hero-card{animation:none!important;transition:none!important}}
+
+/* ---------- Side lobster & crab photos, extra fish, grouped scroll reveal ---------- */
+.market-page .market-catalog-wrap{width:min(100% - clamp(28px,5vw,96px),1280px)}
+.sea-photo{position:absolute;aspect-ratio:1;border-radius:50%;overflow:hidden;border:3px solid #f0eadab8;box-shadow:0 18px 40px #001a1f86;animation:sea-drift var(--dur,15s) ease-in-out var(--delay,0s) infinite alternate;will-change:transform;opacity:.92;z-index:1}
+.sea-photo img{width:100%;height:100%;object-fit:cover;display:block}
+.sea-photo-a{left:2px;top:34px;width:clamp(48px,4.6vw,70px);--rot:-9deg;--delay:-3s;--dur:15s}
+.sea-photo-b{right:2px;top:380px;width:clamp(48px,4.6vw,70px);--rot:8deg;--delay:-8s;--dur:17s}
+.sea-photo-b img{object-position:50% 42%}
+.sea-fish-c{top:39%;width:clamp(64px,6vw,100px);opacity:.17;animation-duration:64s;animation-delay:-34s;animation-direction:reverse}
+.sea-fish-d{top:80%;width:clamp(112px,11vw,176px);opacity:.22;animation-duration:51s;animation-delay:-14s}
+
+.reveal-ready [data-reveal]{opacity:0;transform:translate3d(0,28px,0);transition:opacity .85s cubic-bezier(.2,.65,.2,1),transform .85s cubic-bezier(.2,.65,.2,1)}
+.reveal-ready [data-reveal].is-inview{opacity:1;transform:none}
+.reveal-ready .market-row[data-reveal],.reveal-ready .market-promo[data-reveal],.reveal-ready .market-grid[data-reveal]{animation:none}
+.reveal-ready .market-collections[data-reveal]:not(.is-inview) .market-collection{opacity:0;transform:translate3d(0,16px,0)}
+.reveal-ready .market-collections[data-reveal].is-inview .market-collection{opacity:1;transition:opacity .55s ease,transform .25s,border-color .25s,background .25s,box-shadow .25s}
+.reveal-ready .market-collections[data-reveal].is-inview .market-collection:nth-child(2){transition-delay:.06s}
+.reveal-ready .market-collections[data-reveal].is-inview .market-collection:nth-child(3){transition-delay:.12s}
+.reveal-ready .market-collections[data-reveal].is-inview .market-collection:nth-child(4){transition-delay:.18s}
+.reveal-ready .market-collections[data-reveal].is-inview .market-collection:nth-child(5){transition-delay:.24s}
+.reveal-ready .market-collections[data-reveal].is-inview .market-collection:nth-child(6){transition-delay:.3s}
+@media(max-width:900px){.market-page .market-catalog-wrap{width:calc(100% - 28px)}.sea-photo-a{top:22px;width:46px;border-width:2px}.sea-photo-b{top:300px;width:46px;border-width:2px;opacity:.6}}
+@media(max-width:600px){.sea-photo{display:none}.sea-fish-c{display:none}}
+@media(prefers-reduced-motion:reduce){
+ html:not([data-motion-opt-in="true"]) .reveal-ready [data-reveal],html:not([data-motion-opt-in="true"]) .reveal-ready .market-collections[data-reveal] .market-collection{opacity:1!important;transform:none!important;transition:none!important}
+ html:not([data-motion-opt-in="true"]) .sea-photo{animation:none!important;opacity:.5}
+}
