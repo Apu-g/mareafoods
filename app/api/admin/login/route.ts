@@ -1,5 +1,5 @@
 import {NextResponse} from 'next/server';
-import {ADMIN_COOKIE,adminConfigured,checkPassword,createToken,cookieOptions,isHttps,sameOrigin} from '@/lib/admin-auth';
+import {ADMIN_COOKIE,adminConfigured,adminSetupHint,checkPassword,createToken,cookieOptions,isHttps,sameOrigin} from '@/lib/admin-auth';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
@@ -13,7 +13,7 @@ function limited(ip:string){
 }
 export async function POST(req:Request){
  if(!sameOrigin(req))return NextResponse.json({error:'Invalid origin'},{status:403});
- if(!adminConfigured())return NextResponse.json({error:'Admin is not configured. Set ADMIN_PASSWORD in .env.local and restart.'},{status:503});
+ if(!adminConfigured())return NextResponse.json({error:adminSetupHint()},{status:503});
  const ip=(req.headers.get('x-forwarded-for')||'local').split(',')[0].trim();
  if(limited(ip))return NextResponse.json({error:'Too many attempts. Wait 5 minutes.'},{status:429});
  let password='';

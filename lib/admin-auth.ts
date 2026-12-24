@@ -10,6 +10,11 @@ function sign(payload:string){return createHmac('sha256',key()).update(payload).
 function safe(a:string,b:string){const x=Buffer.from(a),y=Buffer.from(b);return x.length===y.length&&timingSafeEqual(x,y)}
 
 export function adminConfigured(){return Boolean(process.env.ADMIN_PASSWORD)}
+export function adminSetupHint(){
+ return process.env.VERCEL
+  ? 'Admin is not set up yet. Add ADMIN_PASSWORD and ADMIN_SESSION_SECRET in Vercel Project Settings → Environment Variables, then redeploy.'
+  : 'Admin is not set up yet. Add ADMIN_PASSWORD to .env.local and restart the server.';
+}
 export function checkPassword(input:string){
  const expected=process.env.ADMIN_PASSWORD||'';
  if(!expected||!input)return false;

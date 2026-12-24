@@ -17,7 +17,7 @@ const imageFor=(p:Pick<AdminProduct,'id'|'imageUrl'>)=>p.imageUrl||(STATIC_IDS.h
 const EMPTY={name:'',category:categories[0]?.id||'shrimp',supplyType:'frozen' as 'frozen'|'fresh',price:'',description:'',format:'',badge:'',active:true};
 type FormState=typeof EMPTY;
 
-export default function AdminClient({initialAuth,configured,dbReady}:{initialAuth:boolean;configured:boolean;dbReady:boolean}){
+export default function AdminClient({initialAuth,configured,setupHint,dbReady}:{initialAuth:boolean;configured:boolean;setupHint:string;dbReady:boolean}){
  const [auth,setAuth]=useState(initialAuth);
  const [password,setPassword]=useState('');
  const [loginBusy,setLoginBusy]=useState(false);
@@ -200,7 +200,7 @@ export default function AdminClient({initialAuth,configured,dbReady}:{initialAut
    <p className="admin-kicker">Marea Foods</p>
    <h1>Store dashboard</h1>
    <p className="admin-lead">Sign in to add seafood, change descriptions, upload photos and set starting prices.</p>
-   {!configured&&<p className="admin-alert">Admin is not set up yet. Add <code>ADMIN_PASSWORD</code> to <code>.env.local</code> and restart the server.</p>}
+   {!configured&&<p className="admin-alert">{setupHint}</p>}
    <form onSubmit={login} className="admin-login-form">
     <label htmlFor="admin-password">Admin password</label>
     <div className="admin-password-row"><Lock size={18}/><input id="admin-password" type="password" autoComplete="current-password" value={password} onChange={e=>setPassword(e.target.value)} required placeholder="Enter your password"/></div>
