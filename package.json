@@ -25,7 +25,9 @@
     "test:water-fallback": "node scripts/verify-water-fallback.mjs",
     "test:bubbles": "node scripts/verify-bubbles.mjs",
     "test:loader": "node scripts/verify-loader.mjs",
-    "test:neon": "node scripts/verify-neon.mjs"
+    "test:neon": "node scripts/verify-neon.mjs",
+    "test:admin-ui": "node scripts/verify-admin-ui.mjs",
+    "test:client-enquiries": "node scripts/verify-client-enquiries.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1196.0",

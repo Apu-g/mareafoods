@@ -229,7 +229,7 @@ function createField(host,mobile){
   const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);
   W=w;H=h;S=clamp(h/900,0.55,1.2);
   if(!spread){spread=true;for(const b of bubbles){b.x=(Math.random()-.5)*w*0.98;b.y=(Math.random()-.5)*h*0.96}for(const f of fish)f.x=(Math.random()-.5)*w*0.8}
-  dpr=Math.min(window.devicePixelRatio||1,mobile?1.2:1.6);
+  dpr=Math.max(.5,Math.min(window.devicePixelRatio||1,mobile?1:1.35,Math.sqrt((mobile?360000:720000)/(w*h))));
   canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);
   if(gl){renderer.setPixelRatio(dpr);renderer.setSize(w,h,false);camera.left=-w/2;camera.right=w/2;camera.top=h/2;camera.bottom=-h/2;camera.updateProjectionMatrix()}
   for(const f of fish){f.baseY=f.fy*h;f.y=clamp(f.y,-h/2+f.size*S*0.15,h/2-f.size*S*0.15)}
@@ -346,6 +346,7 @@ function createField(host,mobile){
   if(host.dataset.bubbles==='hero'&&(stage?.dataset.chapter!=='1'||stage?.dataset.mode!=='enhanced'))return;
   if(host.dataset.bubbles==='scene'&&(stage?.dataset.chapter!=='2'||stage?.dataset.mode!=='enhanced'))return;
   if(!motionOn())return;
+  if(last&&now-last<(mobile?29:16))return;
   const dt=last?clamp((now-last)/1000,0.001,0.05):1/60;last=now;
   advance(dt);paint();frames++;
   if(!shown){shown=true;canvas.dataset.ready='true';host.dataset.bubblesReady='true';host.appendChild(cursor)}
@@ -392,23 +393,23 @@ export function mountBubbles(){
  if(!hosts.length)return;
  const mobile=matchMedia('(max-width:670px)');
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
- let fields=[];
+ const fields=new Map();
  const canRender=()=>motionOn();
- const stopAll=()=>{for(const f of fields)f?.dispose();fields=[];for(const h of hosts)delete h.dataset.bubblesMounted};
+ const stopAll=()=>{for(const f of fields.values())f?.dispose();fields.clear();for(const h of hosts)delete h.dataset.bubblesMounted};
  const mountVisible=()=>{
   if(!canRender())return;
+  const stage=document.getElementById('ocean-experience');
   for(const host of hosts){
-   if(host.dataset.bubblesMounted==='true')continue;
-   if(host.dataset.bubbles==='hero'){
-    const stage=document.getElementById('ocean-experience');
-    if(!stage||stage.dataset.mode!=='enhanced'||stage.dataset.chapter!=='1')continue;
-   }
+   const mode=host.dataset.bubbles;
    const r=host.getBoundingClientRect();
-   if(r.bottom<-300||r.top>innerHeight+300)continue;
+   const inRange=r.bottom>=-140&&r.top<=innerHeight+140;
+   const phaseOK=(mode!=='hero'&&mode!=='scene')||(stage?.dataset.mode==='enhanced'&&stage.dataset.chapter===(mode==='hero'?'1':'2'));
+   if(!inRange||!phaseOK){const field=fields.get(host);if(field){field.dispose();fields.delete(host);delete host.dataset.bubblesMounted}continue;}
+   if(fields.has(host))continue;
    host.dataset.bubblesMounted='true';
    try{
     const field=createField(host,mobile.matches);
-    if(field)fields.push(field);else{host.dataset.bubblesEngine='unavailable';delete host.dataset.bubblesMounted}
+    if(field)fields.set(host,field);else{host.dataset.bubblesEngine='unavailable';delete host.dataset.bubblesMounted}
    }catch(err){host.dataset.bubblesEngine='unavailable';delete host.dataset.bubblesMounted}
   }
  };
@@ -431,4 +432,6 @@ export function mountBubbles(){
  reduced.addEventListener('change',()=>{stopAll();if(motionOn())mountVisible()});
  addEventListener('marea-motion',()=>{if(motionOn())mountVisible()});
  window.addEventListener('pagehide',stopAll);
+ window.addEventListener('pageshow',mountVisible);
+ mobile.addEventListener('change',()=>{stopAll();mountVisible()});
 }

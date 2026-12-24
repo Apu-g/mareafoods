@@ -5,7 +5,10 @@ for(const a of document.querySelectorAll('a[href^="/shop"]')){a.addEventListener
 function closeMenu(){nav?.removeAttribute('data-open');menu?.setAttribute('aria-expanded','false');menu?.setAttribute('aria-label','Open menu')}
 menu?.addEventListener('click',()=>{if(nav?.hasAttribute('data-open'))closeMenu();else{nav?.setAttribute('data-open','');menu?.setAttribute('aria-expanded','true');menu?.setAttribute('aria-label','Close menu')}});
 nav?.addEventListener('click',e=>{if(e.target instanceof HTMLAnchorElement)closeMenu()});
-document.addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&nav?.hasAttribute('data-open')){closeMenu();menu?.focus()}});
+document.addEventListener('pointerdown',e=>{if(nav?.hasAttribute('data-open')&&e.target instanceof Node&&!nav.contains(e.target)&&!menu?.contains(e.target))closeMenu()},{passive:true});
+matchMedia('(min-width:841px)').addEventListener('change',e=>{if(e.matches)closeMenu()});
+window.addEventListener('pageshow',closeMenu);
 function count(){try{const data=JSON.parse(localStorage.getItem('marea-basket-v1')||'[]');document.querySelector('#basket-count').textContent=String(Array.isArray(data)?data.filter(v=>v&&typeof v.id==='string'&&Number.isInteger(v.quantity)&&v.quantity>0).length:0)}catch{}}
 count();window.addEventListener('storage',count);window.addEventListener('pageshow',count);
 const stage=document.querySelector('#ocean-experience'),host=stage?.querySelector('.tank-render'),first=stage?.querySelector('.scene-one'),second=stage?.querySelector('.scene-two');
@@ -16,7 +19,8 @@ const ease=(a,b,v)=>{const t=clamp((v-a)/(b-a));return t*t*(3-2*t)};
 if(stage&&host&&first&&second){
  let preferCanvas=false,motionOverride=storedMotion(),engine,controller,raf=0,loading=false,visible=false,failed=false,last=0,lastY=scrollY,progress=0,velocity=0,force=0,lastProgress=-1,dirty=true,travel=1,top=0,phase=0,headerHeight=0,intersected=false,disposedCount=0;
  const motionToggle=stage.querySelector('.water-motion-toggle');
- const motionBlocked=()=>reduced.matches&&!motionOverride;
+ const compact=matchMedia('(max-height: 520px)');
+ const motionBlocked=()=>reduced.matches&&!motionOverride||compact.matches;
  const updateMotionToggle=()=>{
   stage.dataset.reducedMotion=String(reduced.matches);
   stage.dataset.motionOptIn=String(motionOverride);
@@ -25,9 +29,14 @@ if(stage&&host&&first&&second){
   if(motionToggle){motionToggle.textContent=motionOverride?'Pause water motion':'Enable water motion';motionToggle.setAttribute('aria-pressed',String(motionOverride));}
  };
  updateMotionToggle();
- const measure=()=>{headerHeight=document.querySelector('.topbar').offsetHeight;top=stage.getBoundingClientRect().top+scrollY;travel=Math.max(1,stage.offsetHeight-stage.querySelector('.tank-viewport').offsetHeight);dirty=true;};
+ const measure=()=>{headerHeight=document.querySelector('.topbar')?.offsetHeight||0;top=stage.getBoundingClientRect().top+scrollY;travel=Math.max(1,stage.offsetHeight-stage.querySelector('.tank-viewport').offsetHeight);dirty=true;};
  const setPhase=p=>{if(phase===p)return;phase=p;const a=p===2?first:second,b=p===2?second:first;a.setAttribute('aria-hidden','true');a.inert=true;b.removeAttribute('aria-hidden');b.inert=false;stage.dataset.chapter=String(p)};
- const layout=p=>{const chapter=phase===2?(p<.45?1:2):(p>=.54?2:1);if(chapter===phase)return;const a=chapter===1?1:0,b=1-a;stage.style.setProperty('--scene-one',String(a));stage.style.setProperty('--scene-two',String(b));stage.style.setProperty('--shift-one',(-24*(1-a))+'px');stage.style.setProperty('--shift-two',(20*(1-b))+'px');setPhase(chapter)};
+ const layout=p=>{
+  const blend=ease(.34,.66,p),a=1-blend,b=blend;
+  stage.style.setProperty('--scene-one',a.toFixed(3));stage.style.setProperty('--scene-two',b.toFixed(3));
+  stage.style.setProperty('--shift-one',(-18*b).toFixed(1)+'px');stage.style.setProperty('--shift-two',(18*a).toFixed(1)+'px');
+  setPhase(phase===2?(p<.47?1:2):(p>=.53?2:1));
+ };
  const loop=now=>{
   if(!engine||!visible||document.hidden||motionBlocked())return;
   raf=requestAnimationFrame(loop);const dt=last?clamp((now-last)/1000,.001,.05):1/60;last=now;
@@ -85,6 +94,7 @@ if(stage&&host&&first&&second){
  observer.observe(stage);
  const size=new ResizeObserver(measure);size.observe(stage);size.observe(stage.querySelector('.tank-viewport'));window.addEventListener('resize',measure,{passive:true});
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stop();else if(intersected){visible=true;void start()}});
+ compact.addEventListener('change',()=>{if(motionBlocked())staticMode();else if(visible){failed=false;void start()}});
  reduced.addEventListener('change',()=>{motionOverride=false;updateMotionToggle();if(motionBlocked())staticMode();else {failed=false;if(visible)void start()}});
  motionToggle?.addEventListener('click',()=>{motionOverride=!motionOverride;try{motionOverride?sessionStorage.setItem('marea-motion','on'):sessionStorage.removeItem('marea-motion')}catch{}updateMotionToggle();if(motionBlocked())staticMode();else {failed=false;if(visible)void start()}});
 

@@ -1,4 +1,9 @@
-import {getProducts} from '@/lib/products-server';
+import {getProductsFresh} from '@/lib/products-server';
 import {NextResponse} from 'next/server';
+export const runtime='nodejs';
 export const dynamic='force-dynamic';
-export async function GET(){return NextResponse.json({products:await getProducts()},{headers:{'Cache-Control':'no-store'}})}
+const NO_STORE={'Cache-Control':'no-store'};
+export async function GET(){
+ try{return NextResponse.json({products:await getProductsFresh()},{headers:NO_STORE})}
+ catch{return NextResponse.json({error:'The seafood catalogue is temporarily unavailable. Please try again.'},{status:503,headers:NO_STORE})}
+}

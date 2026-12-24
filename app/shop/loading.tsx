@@ -1,0 +1,1 @@
+export default function Loading(){return <main id="main" className="market-page"><section className="market-loading" role="status"><h1>Sea Shop</h1><p>Loading the seafood catalogue…</p></section></main>}

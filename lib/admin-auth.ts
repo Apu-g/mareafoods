@@ -42,7 +42,9 @@ export function cookieOptions(secure=false){
 export function sameOrigin(req:Request){
  const origin=req.headers.get('origin');
  if(!origin)return true;
- const host=req.headers.get('x-forwarded-host')||req.headers.get('host');
- if(!host)return true;
- try{return new URL(origin).host===host.split(',')[0].trim()}catch{return false}
+ const host=req.headers.get('x-forwarded-host')||req.headers.get('host')||new URL(req.url).host;
+ try{
+  const expected=new URL((isHttps(req)?'https:':'http:')+'//'+host.split(',')[0].trim());
+  return new URL(origin).origin===expected.origin;
+ }catch{return false}
 }

@@ -118,7 +118,7 @@ export async function makeTank(host,{signal,mobile=false,onLost}={}){
  if(signal?.aborted){dispose();throw new Error('Aborted')}
  try{
   const fetchTexture=async path=>{const tex=await loader.loadAsync(path);if(disposed){tex.dispose();throw new Error('Aborted')}tex.colorSpace=SRGBColorSpace;tex.minFilter=LinearFilter;tex.magFilter=LinearFilter;tex.generateMipmaps=false;resources.push(tex);return tex};
-  [hero,ocean]=await Promise.all([fetchTexture('/images/ocean-hero.webp'),fetchTexture('/images/ocean-surface.webp')]);
+  [hero,ocean]=await Promise.all([fetchTexture(mobile?'/images/phone.jpg':'/images/ocean-hero.webp'),fetchTexture('/images/ocean-surface.webp')]);
   if(disposed)throw new Error('Aborted');
   const tank=new TankSolver(160);tank.level=.40;
   const ripple=new RippleField(mobile?64:112,mobile?96:64);

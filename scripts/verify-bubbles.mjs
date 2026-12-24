@@ -13,12 +13,16 @@ try{
  // Hero bubbles wait for the water stage to leave static mode.
  await page.locator('.scene-one[data-bubbles-ready="true"] .bubble-canvas').waitFor({timeout:30000});
  assert.equal(await page.locator('.tank-render canvas').count(),1,'tank canvas count must stay 1');
+ await page.waitForFunction(()=>Number(document.querySelector('.scene-one .bubble-canvas')?.dataset.frames)>0);
+ const heroFrames=Number(await page.locator('.scene-one .bubble-canvas').getAttribute('data-frames'));
  // Second chapter gets its own slow bubble layer (no fish there).
  const travel=await page.locator('#ocean-experience').evaluate(e=>e.offsetHeight-e.querySelector('.tank-viewport').offsetHeight);
  await page.evaluate(y=>scrollTo({top:y,behavior:'instant'}),travel*0.92);
  await page.locator('.scene-two[data-bubbles-ready="true"] .bubble-canvas').waitFor({timeout:20000});
+ await page.locator('.scene-one .bubble-canvas').waitFor({state:'detached',timeout:10000});
  await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
- await page.waitForTimeout(500);
+ await page.locator('.scene-one[data-bubbles-ready="true"] .bubble-canvas').waitFor({timeout:20000});
+ await page.locator('.scene-two .bubble-canvas').waitFor({state:'detached',timeout:10000});
  // Deep chapters: real bubble canvas + fish, frames advance.
  await page.locator('#catch').scrollIntoViewIfNeeded();
  await page.locator('#catch[data-bubbles-ready="true"] .bubble-canvas').waitFor({timeout:30000});
@@ -38,11 +42,20 @@ try{
  await page.locator('#deep[data-bubbles-ready="true"] .bubble-canvas').waitFor({timeout:30000});
  await page.waitForTimeout(900);
  await page.screenshot({path:'test-results/landing-deep.jpg',quality:78,type:'jpeg'});
- // Off-screen hero bubbles pause (rAF paused, frames stop advancing).
- const h1=Number(await page.locator('.scene-one .bubble-canvas').getAttribute('data-frames'));
+ // Off-screen canvases are destroyed, not just paused: this releases GPU
+ // memory and prevents inactive fields from retaining rAF/observer resources.
+ await page.locator('.scene-one .bubble-canvas,.scene-two .bubble-canvas').first().waitFor({state:'detached',timeout:10000});
+ assert.equal(await page.locator('.scene-one .bubble-canvas,.scene-two .bubble-canvas').count(),0,'offscreen hero/second chapter fields are disposed');
  await page.waitForTimeout(600);
- const h2=Number(await page.locator('.scene-one .bubble-canvas').getAttribute('data-frames'));
- assert.equal(h2,h1,'hero bubbles must pause when scrolled away');
+ assert.equal(await page.locator('.scene-one .bubble-canvas,.scene-two .bubble-canvas').count(),0,'no idle re-mount while offscreen');
+ await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));
+ await page.locator('.scene-one[data-bubbles-ready="true"] .bubble-canvas').waitFor({timeout:30000});
+ await page.locator('#catch .bubble-canvas,#deep .bubble-canvas').first().waitFor({state:'detached',timeout:10000});
+ assert.equal(await page.locator('#catch .bubble-canvas,#deep .bubble-canvas').count(),0,'deep fields release when leaving the viewport');
+ await page.waitForFunction(()=>Number(document.querySelector('.scene-one .bubble-canvas')?.dataset.frames)>0);
+ const resumed=Number(await page.locator('.scene-one .bubble-canvas').getAttribute('data-frames'));
+ await page.waitForFunction(f=>Number(document.querySelector('.scene-one .bubble-canvas')?.dataset.frames)>f,resumed);
+ assert.equal(await page.locator('.scene-one .bubble-canvas').count(),1,'exactly one hero field recreated on re-entry');
  // Mobile.
  const mobile=await browser.newPage({viewport:{width:390,height:844},deviceScaleFactor:1,isMobile:true,hasTouch:true});
  mobile.on('pageerror',e=>errors.push(e.message));
@@ -60,5 +73,5 @@ try{
  await reduced.waitForTimeout(600);
  assert.equal(await reduced.locator('.bubble-canvas').count(),0,'no bubble canvas in reduced motion');
  assert.deepEqual(errors,[]);
- console.log('PASS: hero + 2 deep chapters render real-time bubbles and fish, frames advance, pixels non-blank, off-screen pause, mobile OK, reduced-motion fallback, no errors. hero frames',h1,'catch frames',f2,'pixels',drawn);
+ console.log('PASS: hero + 2 deep chapters render real-time bubbles and fish, frames advance, pixels non-blank, off-screen disposal + reentry, mobile OK, reduced-motion fallback, no errors. hero frames',resumed,'catch frames',f2,'pixels',drawn);
 }finally{await browser.close()}

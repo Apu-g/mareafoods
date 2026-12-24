@@ -1,9 +1,10 @@
 'use client';
 import {useEffect,useRef} from 'react';
-import {X,Snowflake,MessageCircle,Heart} from 'lucide-react';
-import {WHATSAPP,formatPrice,type Product} from '@/lib/catalog';
+import {X,Snowflake,Heart} from 'lucide-react';
+import {formatPrice,type Product} from '@/lib/catalog';
 import ProductImage from './ProductImage';
-import {AddButton} from './Cart';
+import {AddButton,AskProductButton} from './Cart';
+import {supplyType} from './shop-inquiry';
 
 export default function ProductModal({product:p,onClose,saved=false,onToggleSave}:{product:Product;onClose:()=>void;saved?:boolean;onToggleSave?:()=>void}){
  const ref=useRef<HTMLDialogElement>(null);
@@ -16,7 +17,7 @@ export default function ProductModal({product:p,onClose,saved=false,onToggleSave
   d.addEventListener('cancel',cancel);
   return ()=>{d.removeEventListener('cancel',cancel);if(d.open)d.close()};
  },[p.id]);
- const wa='https://wa.me/'+WHATSAPP+'?text='+encodeURIComponent('Hello Marea Foods, I would like details about '+p.name);
+ const fresh=supplyType(p.supplyType)==='fresh';
  return <dialog ref={ref} className="product-dialog" aria-label={p.name+' details'} onClick={e=>{if(e.target===e.currentTarget)onClose()}}>
   <div className="product-panel">
    <button type="button" className="product-close" aria-label="Close product details" onClick={onClose}><X size={22}/></button>
@@ -31,15 +32,15 @@ export default function ProductModal({product:p,onClose,saved=false,onToggleSave
     <p className="product-panel-price">{p.price>0?'Starting from '+formatPrice(p.price):'Price on request'}</p>
     <p className="product-panel-brief">{p.description}</p>
     <dl className="product-panel-specs">
-     <div><dt>Pack format</dt><dd>{p.format||'IQF / block frozen'}</dd></div>
-     <div><dt>Storage</dt><dd><Snowflake size={15}/> −18°C or below</dd></div>
+     <div><dt>Pack format</dt><dd>{p.format||(fresh?'Fresh catch — confirm availability':'IQF / block frozen')}</dd></div>
+     <div><dt>Storage</dt><dd>{fresh?'Handling confirmed with your quote':<><Snowflake size={15}/> −18°C or below</>}</dd></div>
      <div><dt>Availability</dt><dd>Confirmed with your quote</dd></div>
     </dl>
     <p className="product-panel-note">Imagery is illustrative. The Marea team confirms cut, pack size, count, stock and pricing with every request.</p>
     <div className="product-panel-actions">
      <AddButton product={p} large/>
      {onToggleSave&&<button type="button" className={'market-secondary market-save-btn'+(saved?' is-saved':'')} aria-pressed={saved} onClick={onToggleSave}><Heart size={17} fill={saved?'currentColor':'none'}/> {saved?'Saved':'Save for later'}</button>}
-     <a className="market-secondary" href={wa} target="_blank" rel="noreferrer"><MessageCircle size={18}/> Ask on WhatsApp</a>
+     <AskProductButton product={p} onBeforeOpen={onClose}>Ask about this product</AskProductButton>
     </div>
    </div>
   </div>

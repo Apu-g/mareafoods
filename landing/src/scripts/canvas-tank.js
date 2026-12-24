@@ -23,7 +23,7 @@ export async function makeCanvasTank(host,{signal,mobile=false}={}){
  const backing=document.createElement('canvas'),base=backing.getContext('2d',{alpha:false});
  const lensCanvas=document.createElement('canvas'),lens=lensCanvas.getContext('2d');
  if(!ctx||!base||!lens)throw new Error('Canvas 2D unavailable');
- const [hero,ocean]=await Promise.all([loadImage('/images/ocean-hero.webp',signal),loadImage('/images/ocean-surface.webp',signal)]);
+ const [hero,ocean]=await Promise.all([loadImage(mobile?'/images/phone.jpg':'/images/ocean-hero.webp',signal),loadImage('/images/ocean-surface.webp',signal)]);
  if(signal?.aborted)throw new Error('Aborted');
  const tank=new TankSolver(112);tank.level=.40;
  const ripple=new RippleField(mobile?56:80,mobile?72:56);

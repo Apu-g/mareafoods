@@ -1,28 +1,28 @@
 import {NextResponse} from 'next/server';
 import {inquirySchema} from '@/lib/inquiry.mjs';
-import {query,databaseConfigured} from '@/lib/db';
+import {saveInquiry} from '@/lib/inquiry-service.mjs';
+import {query,databaseConfigured,needsDatabaseMigration} from '@/lib/db';
+import {sameOrigin} from '@/lib/admin-auth';
+import {readLimitedBody,BodyTooLarge} from '@/lib/request-body';
 
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-function error(message:string,status:number){return NextResponse.json({error:message},{status})}
+const NO_STORE={'Cache-Control':'no-store'};
+function error(message:string,status:number){return NextResponse.json({error:message},{status,headers:NO_STORE})}
 export async function POST(req:Request){
- const origin=req.headers.get('origin');
- if(origin && origin!==new URL(req.url).origin)return error('Invalid origin',403);
- if(!req.headers.get('content-type')?.includes('application/json'))return error('JSON required',415);
- let value:unknown;try{const length=Number(req.headers.get('content-length')||0);if(length>25000)return error('Request too large',413);const text=await req.text();if(text.length>25000)return error('Request too large',413);value=JSON.parse(text)}catch{return error('Invalid JSON',400)}
+ if(!sameOrigin(req))return error('Invalid origin',403);
+ if(!req.headers.get('content-type')?.toLowerCase().startsWith('application/json'))return error('JSON required',415);
+ let value:unknown;
+ try{value=JSON.parse(new TextDecoder().decode(await readLimitedBody(req,25000)))}
+ catch(err){return err instanceof BodyTooLarge?error('Request too large',413):error('Invalid JSON',400)}
  const parsed=inquirySchema.safeParse(value);
- if(!parsed.success)return error('Check your contact details and requested quantities.',400);
- if(!databaseConfigured())return error('Online requests are not configured yet. Please send your basket via WhatsApp.',503);
+ if(!parsed.success)return error('Enter a name, valid mobile/contact number and at least one product or a seafood enquiry.',400);
+ if(!databaseConfigured())return error('The enquiry service is not available yet. Please try again later before continuing to WhatsApp.',503);
  try{
-  const data=parsed.data;
-  const list=await query<{id:string;name:string}>('select id,name from products where id = any($1::text[]) and active = true',[data.items.map(item=>item.id)]);
-  const map=new Map(list.map(p=>[p.id,p.name]));
-  if(data.items.some(item=>!map.has(item.id)))return error('A product is unavailable. Refresh your basket.',422);
-  const items=data.items.map(item=>({...item,name:map.get(item.id)}));
-  await query(
-   'insert into inquiries (request_id,name,business,phone,email,message,items) values ($1,$2,$3,$4,$5,$6,$7::jsonb) on conflict (request_id) do nothing',
-   [data.requestId,data.name,data.business||null,data.phone,data.email||null,data.message||null,JSON.stringify(items)]
-  );
-  return NextResponse.json({ok:true,reference:data.requestId.slice(0,8).toUpperCase()},{status:201});
- }catch{return error('Unable to save the request. Your basket is still available; please try again or use WhatsApp.',503)}
+  const outcome=await saveInquiry(query,parsed.data);
+  return NextResponse.json(outcome.body,{status:outcome.status,headers:NO_STORE});
+ }catch(err){
+  if(needsDatabaseMigration(err))return error('The enquiry service needs a database upgrade. Please try again later; no request has been confirmed.',503);
+  return error('Unable to save the request. Please retry before continuing to WhatsApp.',503);
+ }
 }

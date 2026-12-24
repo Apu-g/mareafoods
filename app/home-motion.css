@@ -92,3 +92,16 @@
  .home-page .hero-line>span,.home-page .hero-line>em,.home-page .hero-kicker,.home-page .hero-intro,.home-page .hero-actions,.home-page .dive-trigger svg,.home-page .story-orbit{animation:none!important;transform:none!important;opacity:1!important}
  .home-page [data-reveal],.home-page .category-card,.home-page .product-card{opacity:1!important;clip-path:none!important;transform:none!important;transition:none!important}
 }
+
+.home-offerings{padding-block:clamp(72px,8vw,125px)}
+.home-offering-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(18px,3vw,38px)}
+.home-offering-grid article{display:flex;flex-direction:column;background:#0c2b39;border:1px solid #bed8d33b;border-radius:14px;overflow:hidden}
+.home-offering-image{aspect-ratio:2.15;position:relative;background:#0d3a48;overflow:hidden}
+.home-offering-fresh{background:url('/images/seafood-2.jpg') center/cover}
+.home-offering-body{padding:clamp(23px,3.4vw,45px);flex:1;display:flex;flex-direction:column;align-items:flex-start;gap:16px}
+.home-offering-body h3{font-family:var(--serif);font-size:clamp(2rem,3.4vw,3.6rem);line-height:1.08}
+.home-offering-body p:not(.eyebrow){line-height:1.7;color:var(--muted);max-width:520px}
+.home-offering-links{display:flex;flex-wrap:wrap;gap:10px;margin-top:auto}
+.home-offering-body>.button{margin-top:auto}
+.home-quality-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:740px){.home-offering-grid,.home-quality-grid{grid-template-columns:1fr}.home-offering-links .button{white-space:normal}}
