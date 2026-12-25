@@ -1,6 +1,7 @@
-/* Transparent particles only — no fullscreen color, image, wash or cover.
-   Fixed-size paint and transform/opacity animation keep work compositor-bound. */
+/* Original glass particle styling, shared by the standalone preview and the public curtain. */
 .bubble-transition{position:fixed;inset:0;z-index:9999;overflow:hidden;pointer-events:none;contain:strict;isolation:isolate;background:transparent}
+.bubble-transition--departure{animation:bubble-stream-enter 120ms ease-out both}
+@keyframes bubble-stream-enter{from{opacity:0}to{opacity:1}}
 .bubble-transition__bubble{position:absolute;display:block;width:var(--size);height:var(--size);border-radius:50%;border:1px solid rgba(236,255,255,.66);
  background:
   radial-gradient(ellipse at 24% 18%,#fff 0 2.5%,#efffffef 4.5%,#fff9 7%,transparent 15%),
@@ -26,5 +27,42 @@
  43%{transform:translate3d(calc(var(--drift) * -.55),-43dvh,0) scale(1.035)}
  76%{opacity:var(--opacity)}
  100%{transform:translate3d(calc(var(--drift) * 1.2),calc(-100dvh - var(--size) - 24px),0) scale(.88);opacity:0}
+}
+
+/* The persistent public transition moves at one constant velocity. Particle
+   centers all start/end beyond the viewport, independent of bubble diameter.
+   Opacity has its own timing and never interrupts longitudinal travel. */
+.bubble-transition--stream .bubble-transition__bubble{animation-timing-function:linear}
+.bubble-transition--stream.bubble-transition--horizontal .bubble-transition__bubble{animation-name:bubble-stream-continuous-horizontal}
+.bubble-transition--stream.bubble-transition--vertical .bubble-transition__bubble{animation-name:bubble-stream-continuous-vertical}
+@keyframes bubble-stream-continuous-horizontal{
+ 0%{transform:translate3d(calc(-60px - var(--size) / 2),var(--drift),0);opacity:0}
+ 7%{opacity:var(--opacity)}
+ 93%{opacity:var(--opacity)}
+ 100%{transform:translate3d(calc(100vw + 60px - var(--size) / 2),calc(var(--drift) * -.6),0);opacity:0}
+}
+@keyframes bubble-stream-continuous-vertical{
+ 0%{transform:translate3d(var(--drift),calc(60px + var(--size) / 2),0);opacity:0}
+ 7%{opacity:var(--opacity)}
+ 93%{opacity:var(--opacity)}
+ 100%{transform:translate3d(calc(var(--drift) * -.6),calc(-100dvh - 60px + var(--size) / 2),0);opacity:0}
+}
+
+/* Opaque ocean water between the original clear bubbles keeps the page
+   hidden at the covered phase. A moving feathered mask controls only the
+   reveal; the independent glass field never pauses. */
+.bubble-curtain__body{position:absolute;inset:0;isolation:isolate;contain:paint;overflow:hidden;pointer-events:none;background:linear-gradient(135deg,#0a3041,#164b58 52%,#103645);mask-repeat:no-repeat;mask-mode:alpha;will-change:mask-position}
+.bubble-curtain__field{position:absolute;inset:0;will-change:transform;pointer-events:none}
+.bubble-transition--curtain .bubble-curtain__field .bubble-transition__bubble{left:var(--x);top:var(--y);bottom:auto;transform:translate(-50%,-50%);animation:none;opacity:var(--opacity)}
+
+/* A subset of bubbles gently floats off the main current in two axes.
+   Each tiled copy carries the same random phase, so the periodic field
+   remains seamless. No opacity or texture changes to the original glass. */
+.bubble-transition--curtain .bubble-curtain__field .bubble-transition__bubble[data-float="true"]{animation:soap-bubble-wander var(--wander-time) ease-in-out var(--wander-delay) infinite alternate}
+@keyframes soap-bubble-wander{
+ 0%{transform:translate3d(calc(-50% - var(--wander-x) * .45),calc(-50% + var(--wander-y) * .25),0) scale(.98)}
+ 37%{transform:translate3d(calc(-50% + var(--wander-x) * .6),calc(-50% - var(--wander-y) * .7),0) scale(1.015)}
+ 72%{transform:translate3d(calc(-50% + var(--wander-x)),calc(-50% + var(--wander-y) * .5),0) scale(1)}
+ 100%{transform:translate3d(calc(-50% - var(--wander-x) * .25),calc(-50% + var(--wander-y)),0) scale(.99)}
 }
 @media(prefers-reduced-motion:reduce){html:not([data-motion-opt-in="true"]) .bubble-transition{display:none!important}}

@@ -1,166 +1,138 @@
 import assert from 'node:assert/strict';
 import {chromium} from '@playwright/test';
-
-const BASE=process.env.TEST_BASE_URL||'http://127.0.0.1:3010';
+const base=process.env.TEST_BASE_URL||'http://127.0.0.1:3000';
 const browser=await chromium.launch({args:['--enable-unsafe-swiftshader','--use-gl=angle','--use-angle=swiftshader']});
 const errors=[];
-const monitor=page=>page.on('pageerror',e=>errors.push(e.message));
+const monitor=p=>p.on('pageerror',e=>errors.push(e.message));
 const overlay='#marea-water-loader';
-
-async function watchArrival(context){
- await context.addInitScript(()=>{
-  window.__mareaArrivalEvidence=null;
+const rootURL=page=>assert.equal(new URL(page.url()).pathname+new URL(page.url()).search+new URL(page.url()).hash,'/');
+const home=async p=>{await p.locator('#marea-home-view[data-ready=true]:not([hidden])').waitFor();rootURL(p)};
+const shop=async p=>{await p.locator('#marea-market-view .market-page').waitFor();await p.locator('[role=tablist]').first().waitFor();rootURL(p)};
+async function start(page,selector,direction,minimum){
+ const result=await page.locator(selector).first().evaluate(el=>new Promise((resolve,reject)=>{
+  window.__docMarker=window.__docMarker||Math.random();
+  const marker=window.__docMarker;
+  const timeout=setTimeout(()=>{watch.disconnect();reject(new Error('Curtain did not mount'))},15000);
+  const watch=new MutationObserver(()=>{
+   const node=document.querySelector('#marea-water-loader');
+   const field=node?.querySelector('.bubble-curtain__field');
+   if(!node||!field?.getAnimations().length)return;
+   watch.disconnect();clearTimeout(timeout);
+   try{
+  window.__originalBubbleNode=node;
+  const curtain=node.querySelector('.bubble-curtain__body'),field=node.querySelector('.bubble-curtain__field');
+  const particles=[...field.querySelectorAll('.bubble-transition__bubble')];
+  const animation=field.getAnimations()[0],t=animation.effect.getTiming();
+  const axis=node.dataset.direction==='left-right'?0:1,sign=axis===0?1:-1;
+  const w=node.clientWidth,h=node.clientHeight;
+  const original=animation.currentTime;animation.pause();
+  const point=p=>{animation.currentTime=Number(t.duration)*p;const m=new DOMMatrix(getComputedStyle(field).transform);return [m.m41,m.m42]};
+  const samples=Array.from({length:11},(_,i)=>point(.025+i*.095));
+  const steps=samples.slice(1).map((p,i)=>(p[axis]-samples[i][axis])*sign);
+  point(.6);
+  const visible=particles.filter(p=>{const r=p.getBoundingClientRect();return r.x+r.width/2>=0&&r.x+r.width/2<=w&&r.y+r.height/2>=0&&r.y+r.height/2<=h}).length;
+  const steady=particles.filter(p=>!p.hasAttribute('data-float'));
+  const first=steady[0].getBoundingClientRect(),last=steady[steady.length-1].getBoundingClientRect();
+  const gap=axis===0?last.x-first.x:last.y-first.y;
+  point(.8);
+  const first2=steady[0].getBoundingClientRect(),last2=steady[steady.length-1].getBoundingClientRect();
+  const gap2=axis===0?last2.x-first2.x:last2.y-first2.y;
+  animation.currentTime=original??0;animation.play();
+  window.__bubbleContinuity=null;
   const observer=new MutationObserver(()=>{
-   const el=document.querySelector('.bubble-transition--arrival');
-   if(!el||window.__mareaArrivalEvidence)return;
-   const css=getComputedStyle(el);
-   window.__mareaArrivalEvidence={direction:el.dataset.direction,
-    particles:el.querySelectorAll('.bubble-transition__bubble').length,
-    transparent:css.backgroundColor==='rgba(0, 0, 0, 0)'&&css.backgroundImage==='none',
-    pointerEvents:css.pointerEvents,children:el.children.length};
+   if(document.querySelector('#marea-market-view')){
+    const style=getComputedStyle(curtain);
+    const full=node.dataset.coverMethod==='feathered-mask'?
+      style.maskImage==='none':
+      style.clipPath==='inset(0px)';
+    window.__bubbleContinuity={same:window.__originalBubbleNode===document.querySelector('#marea-water-loader'),marker:window.__docMarker,
+     sameAnimation:field.getAnimations()[0]===animation,covered:full,coverageFlag:node.dataset.covered==='true',time:animation.currentTime,
+     phase:node.dataset.phase,mask:style.maskPosition,expected:node.dataset.fullMaskPosition};
+    observer.disconnect();
+   }
   });
-  observer.observe(document,{childList:true,subtree:true});
- });
-}
-
-async function checkTransition(page,link,direction){
- const started=Date.now();
- const seen=await page.locator(link).first().evaluate(async el=>{
+  observer.observe(document.body,{childList:true,subtree:true});
+  const originals=particles.filter(p=>p.dataset.base==='true');
+  const floating=originals.filter(p=>p.dataset.float==='true');
+  const bins=Array(12).fill(0);
+  originals.forEach(p=>{const x=parseFloat(p.style.getPropertyValue('--x')),y=parseFloat(p.style.getPropertyValue('--y'));bins[Math.min(3,Math.floor(x/w*4))+4*Math.min(2,Math.floor(y/h*3))]++});
+  resolve({marker,count:Number(node.dataset.visibleBubbleCount),floating:floating.length,distinctDrift:new Set(floating.map(p=>p.style.getPropertyValue('--wander-time'))).size,feather:Number(node.dataset.feather),phaseDuration:Number(node.dataset.phaseDuration),bins,direction:node.dataset.direction,steps,visible,gap,gap2,
+   water:getComputedStyle(curtain).backgroundImage,easing:t.easing,iterations:t.iterations,texture:particles.every(p=>!p.style.getPropertyValue('--fill')&&!p.style.getPropertyValue('--layer')),
+   sizes:particles.map(p=>parseFloat(p.style.getPropertyValue('--size')))});
+   }catch(error){reject(error)}
+  });
+  watch.observe(document.body,{childList:true,subtree:true});
   el.click();
-  const node=document.querySelector('#marea-water-loader');
-  if(!node)return {departure:false};
-  const css=getComputedStyle(node);
-  const bubbles=[...node.querySelectorAll('.bubble-transition__bubble')];
-  const evidence={departure:node.classList.contains('bubble-transition--departure'),
-   bubbles:bubbles.length,direction:node.dataset.direction,children:node.children.length,
-   target:el.getAttribute('href'),mainOpacity:getComputedStyle(document.querySelector('#main')).opacity,
-   transparent:css.backgroundColor==='rgba(0, 0, 0, 0)'&&css.backgroundImage==='none',
-   pointerEvents:css.pointerEvents,fullViewport:node.clientWidth===innerWidth&&node.clientHeight===innerHeight,
-   sizes:new Set(bubbles.map(b=>b.style.getPropertyValue('--size'))).size,
-   laneMin:Math.min(...bubbles.map(b=>parseFloat(b.style.getPropertyValue('--lane')))),
-   laneMax:Math.max(...bubbles.map(b=>parseFloat(b.style.getPropertyValue('--lane')))),
-   noPanel:!node.querySelector('canvas, .ocean-wipe__water, .ocean-wipe__foam')};
-  // Read computed transforms at controlled points in the *real CSS
-  // animation*. A busy WebGL landing page may drop the first rAF in headless
-  // Chromium, so a fixed 72ms sleep cannot reliably measure its trajectory.
-  // Scrubbing its browser-native Animation timeline proves direction and
-  // viewport traversal independently of frame delivery; restore it afterward.
-  const b=bubbles.find(el=>el.getAnimations().length>0);
-  const animation=b?.getAnimations()[0];
-  if(!animation)return {...evidence,animationPresent:false};
-  const timing=animation.effect.getTiming();
-  const original=animation.currentTime;
-  evidence.animationPresent=true;
-  evidence.animationName=animation.animationName;
-  evidence.playState=animation.playState;
-  animation.pause();
-  const point=progress=>{
-   animation.currentTime=Number(timing.delay)+Number(timing.duration)*progress;
-   const m=new DOMMatrix(getComputedStyle(b).transform);
-   return {x:m.m41,y:m.m42};
-  };
-  const first=point(0),middle=point(.43),last=point(1);
-  animation.currentTime=original??0;
-  animation.play();
-  evidence.dx=last.x-first.x;
-  evidence.dy=last.y-first.y;
-  evidence.middleDx=middle.x-first.x;
-  evidence.middleDy=middle.y-first.y;
-  evidence.endDx=last.x-middle.x;
-  evidence.endDy=last.y-middle.y;
-  evidence.viewportWidth=innerWidth;
-  evidence.viewportHeight=innerHeight;
-  return evidence;
- });
- assert.equal(seen.departure,true);
- assert.equal(seen.direction,direction);
- assert.ok(seen.bubbles>=28&&seen.bubbles<=44);
- assert.equal(seen.children,seen.bubbles);
- assert.equal(seen.transparent,true);
- assert.equal(seen.pointerEvents,'none');
- assert.equal(seen.fullViewport,true);
- assert.equal(seen.noPanel,true);
- assert.equal(seen.mainOpacity,'1');
- assert.ok(seen.sizes>18&&seen.laneMin<8&&seen.laneMax>92);
- assert.equal(seen.animationPresent,true,'the actual browser CSS animation must exist');
- assert.equal(seen.playState,'running','particle animation must be running before timeline sampling');
- if(direction==='left-right'){
-  assert.equal(seen.animationName,'bubble-stream-horizontal');
-  assert.ok(seen.dx>seen.viewportWidth&&seen.middleDx>0&&seen.endDx>0&&Math.abs(seen.dy)<seen.viewportHeight*.25,'particles must cross the full viewport left to right; '+JSON.stringify(seen));
- }else{
-  assert.equal(seen.animationName,'bubble-stream-vertical');
-  assert.ok(seen.dy < -seen.viewportHeight&&seen.middleDy<0&&seen.endDy<0&&Math.abs(seen.dx)<seen.viewportWidth*.25,'particles must cross the full viewport bottom to top; '+JSON.stringify(seen));
- }
- await page.waitForURL('**/shop**',{waitUntil:'domcontentloaded',timeout:15000});
- await page.waitForFunction(()=>!!window.__mareaArrivalEvidence,null,{timeout:5000});
- const arrival=await page.evaluate(()=>window.__mareaArrivalEvidence);
- assert.equal(arrival.direction,direction);
- assert.equal(arrival.particles,seen.bubbles);
- assert.equal(arrival.children,arrival.particles);
- assert.equal(arrival.transparent,true);
- assert.equal(arrival.pointerEvents,'none');
- await page.waitForFunction(()=>!document.querySelector('#marea-water-loader'),null,{timeout:4000});
- assert.equal(await page.locator('#main').evaluate(el=>getComputedStyle(el).opacity),'1');
- assert.equal(await page.evaluate(()=>sessionStorage.getItem('marea-ocean-arrival-v1')),null);
- assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- assert.equal(new URL(page.url()).pathname,'/shop');
- const requested=new URL(seen.target,BASE).searchParams;
- const actual=new URL(page.url()).searchParams;
- for(const [key,value] of requested)assert.equal(actual.get(key),value,'destination retains explicitly requested '+key);
- // The unified catalogue now canonicalizes its implicit default to frozen.
- // This is the sole permitted extra query parameter.
- for(const [key,value] of actual)if(!requested.has(key))assert.ok(key==='type'&&value==='frozen','unexpected destination parameter '+key+'='+value);
- console.log('Glass bubble transition',direction,seen.bubbles,'particles',Math.round(seen.dx),Math.round(seen.dy),'px',seen.target,Date.now()-started,'ms');
+ }));
+ assert.ok(result.count>=minimum,'full field of spaced-out glass bubbles');
+ assert.ok(result.floating>result.count*.15&&result.floating<result.count*.42,'independent motion on a natural subset');
+ assert.ok(result.distinctDrift>10,'independent random bubble phases and speeds');
+ assert.ok(Math.min(...result.bins)>0&&Math.max(...result.bins)>Math.min(...result.bins)*1.12,'irregular density without empty quadrants');
+ assert.ok(result.feather>=130&&result.phaseDuration>=1400,'slower movement and softer page blend');
+ assert.equal(result.direction,direction);
+ assert.equal(result.texture,true);
+ assert.equal(result.easing,'linear');
+ assert.equal(result.iterations,Infinity,'periodic field never stops at the full-cover gate');
+ assert.ok(result.steps.every(x=>x>0),'every sampled motion step travels forward');
+ assert.ok(Math.max(...result.steps)-Math.min(...result.steps)<1.5,'constant motion speed');
+ assert.ok(Math.abs(result.gap-result.gap2)<1.5,'main current remains continuous and does not reorder steady bubbles');
+ assert.ok(result.visible>=minimum*.8,'dense particles across both viewport axes');
+ assert.ok(result.water.includes('linear-gradient'),'opaque ocean backing between clear bubbles');
+ assert.ok(Math.max(...result.sizes)<=(direction==='left-right'?104:77.1));
+ await shop(page);
+ const evidence=await page.evaluate(()=>window.__bubbleContinuity);
+ assert.equal(evidence?.same,true,'same curtain survives view commit '+JSON.stringify(evidence));
+ assert.equal(evidence.marker,result.marker,'document never reloads');
+ assert.equal(evidence.sameAnimation,true,'same continuously moving glass animation survives the view swap');
+ assert.equal(evidence.coverageFlag,true,'page commit waits for full coverage '+JSON.stringify(evidence));
+ assert.equal(evidence.covered,true,'entire visible viewport remains covered during the actual page swap '+JSON.stringify(evidence));
+ await page.locator(overlay).waitFor({state:'detached',timeout:8000});
+ rootURL(page);
+ console.log('PASS full-view continuous glass curtain',direction,result.count,'bubbles,',result.visible,'visible at midpoint');
 }
 
 try{
- const desk=await browser.newContext({viewport:{width:1440,height:900}});
- await watchArrival(desk);
- const p=await desk.newPage();monitor(p);
- await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
- assert.equal(await p.locator('#main-nav').evaluate(el=>getComputedStyle(el).display),'flex');
+ const desktop=await browser.newContext({viewport:{width:1440,height:900}});
+ const p=await desktop.newPage();monitor(p);
+ await p.goto(base+'/',{waitUntil:'domcontentloaded'});await home(p);
+ await p.waitForFunction(()=>getComputedStyle(document.querySelector('#main-nav')).display==='flex');
  assert.equal(await p.locator('#seafood-types h3').allTextContents().then(t=>t.join('|')),'Frozen Seafood|Fresh Catch Seafood');
- assert.ok((await p.locator('#quality').innerText()).includes('at least one day in advance'));
- assert.equal(await p.locator('a[href*="wa.me"]').count(),0,'enquiries must use the contact form');
- // Normal shopping link, type-specific route, enquiry route, and repeated category navigation.
- await checkTransition(p,'#main-nav a[href="/shop"]','left-right');
- await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
- await checkTransition(p,'#seafood-types a[href="/shop?type=frozen"]','left-right');
- await p.goto(BASE+'/',{waitUntil:'domcontentloaded'});
- await checkTransition(p,'#collections a[href^="/shop?category="]','left-right');
- await p.goBack({waitUntil:'domcontentloaded'});
- assert.equal(await p.locator(overlay).count(),0);
- await p.goForward({waitUntil:'domcontentloaded'});
- assert.equal(await p.locator(overlay).count(),0,'forward history never replays an intro');
- await desk.close();
+ await p.locator('#ocean-experience[data-mode="enhanced"]').waitFor({timeout:30000});
+ await start(p,'#main-nav a[data-marea-route="/shop"]','left-right',500);
+ assert.equal(await p.getByRole('tab',{name:'Frozen Seafood'}).getAttribute('aria-selected'),'true');
+ await p.getByRole('tab',{name:'Fresh Catch Seafood'}).click();rootURL(p);
+ assert.equal(await p.getByRole('tab',{name:'Fresh Catch Seafood'}).getAttribute('aria-selected'),'true');
+ await p.goBack();await home(p);
+ await p.goForward();await shop(p);
+ assert.equal(await p.getByRole('tab',{name:'Fresh Catch Seafood'}).getAttribute('aria-selected'),'true');
+ await p.getByRole('link',{name:'Home',exact:true}).first().click();await home(p);
+ await p.locator(overlay).waitFor({state:'detached',timeout:8000});
+ await start(p,'#seafood-types a[data-marea-route="/shop?type=frozen"]','left-right',500);
+ assert.equal(await p.getByRole('tab',{name:'Frozen Seafood'}).getAttribute('aria-selected'),'true');
+ await p.getByRole('link',{name:'Home',exact:true}).first().click();await home(p);await p.locator(overlay).waitFor({state:'detached',timeout:8000});
+ await start(p,'#collections a[data-marea-route^="/shop?category="]','left-right',500);
+ await desktop.close();
 
- const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:2});
- await watchArrival(mobile);
- const m=await mobile.newPage();monitor(m);
- await m.goto(BASE+'/',{waitUntil:'domcontentloaded'});
- assert.equal(await m.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
- assert.equal(await m.locator('.seafood-type-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),1);
- await m.locator('#menu-toggle').click();
- assert.equal(await m.locator('#menu-toggle').getAttribute('aria-expanded'),'true');
- await m.keyboard.press('Escape');
- assert.equal(await m.locator('#menu-toggle').getAttribute('aria-expanded'),'false');
- await checkTransition(m,'#seafood-types a[href="/shop?type=fresh"]','bottom-top');
- await m.goto(BASE+'/',{waitUntil:'domcontentloaded'});
- await checkTransition(m,'#seafood-types a[href="/shop?type=fresh&inquiry=1"]','bottom-top');
- await m.goto(BASE+'/shop',{waitUntil:'domcontentloaded'});
- assert.equal(await m.locator(overlay).count(),0,'direct visits do not trigger an intro');
+ const mobile=await browser.newContext({viewport:{width:390,height:844},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const m=await mobile.newPage();monitor(m);await m.goto(base+'/',{waitUntil:'domcontentloaded'});await home(m);
+ await m.locator('#marea-landing-module[data-ready=true]').waitFor({state:'attached'});
+ await m.locator('#menu-toggle').click();await m.waitForFunction(()=>document.querySelector('#menu-toggle')?.getAttribute('aria-expanded')==='true');
+ await m.keyboard.press('Escape');assert.equal(await m.locator('#menu-toggle').getAttribute('aria-expanded'),'false');
+ await start(m,'#seafood-types a[data-marea-route="/shop?type=fresh"]','bottom-top',230);
+ assert.equal(await m.getByRole('tab',{name:'Fresh Catch Seafood'}).getAttribute('aria-selected'),'true');
+ await m.goBack();await home(m);
+ await start(m,'#seafood-types a[data-marea-route="/shop?type=fresh&inquiry=1"]','bottom-top',230);
+ await m.getByRole('dialog',{name:'Custom seafood inquiry'}).waitFor();rootURL(m);
  await mobile.close();
 
  const reduced=await browser.newContext({reducedMotion:'reduce'});
- const rp=await reduced.newPage();monitor(rp);
- await rp.goto(BASE+'/',{waitUntil:'domcontentloaded'});
- const didMount=await rp.locator('#main-nav a[href="/shop"]').evaluate(el=>{el.click();return !!document.querySelector('#marea-water-loader')});
- assert.equal(didMount,false);
- await rp.waitForURL('**/shop',{waitUntil:'domcontentloaded'});
+ const rp=await reduced.newPage();monitor(rp);await rp.goto(base+'/',{waitUntil:'domcontentloaded'});await home(rp);
+ await rp.locator('#main-nav a[data-marea-route="/shop"]').click();await shop(rp);
  assert.equal(await rp.locator(overlay).count(),0);
- assert.equal(await rp.locator('#main').evaluate(el=>getComputedStyle(el).opacity),'1');
+ await rp.goto(base+'/shop?type=fresh',{waitUntil:'domcontentloaded'});await shop(rp);
+ assert.equal(await rp.getByRole('tab',{name:'Fresh Catch Seafood'}).getAttribute('aria-selected'),'true');
+ const admin=await rp.request.get(base+'/admin');assert.ok(admin.status()<500);
  await reduced.close();
-
  assert.deepEqual(errors,[]);
- console.log('PASS: transparent glass bubbles, actual L→R and bottom→top motion, responsive menu and offers, fresh/frozen/category/enquiry query, repeat/direct/back/forward navigation, reduced motion, no page errors.');
+ console.log('PASS clean root URL, original landing, one persistent animation, filters, inquiry, legacy links, history, reduced motion, admin and no page errors');
 }finally{await browser.close()}

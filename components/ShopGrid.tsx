@@ -66,7 +66,7 @@ function Row({id,eyebrow,title,note,items,tone,onOpen,saved,onToggleSave}:{id:st
  </section>;
 }
 
-export default function ShopGrid({products:initialProducts,initialCategory,initialSupplyType='frozen',initialRequestType='any',initialInquiry=false,catalogUnavailable=false}:{products:Product[];initialCategory:string;initialSupplyType?:SupplyType;initialRequestType?:SupplyType|'any';initialInquiry?:boolean;catalogUnavailable?:boolean}){
+export default function ShopGrid({products:initialProducts,initialCategory,initialSupplyType='frozen',initialRequestType='any',initialInquiry=false,catalogUnavailable=false,initialProductId,onSelectionChange}:{products:Product[];initialCategory:string;initialSupplyType?:SupplyType;initialRequestType?:SupplyType|'any';initialInquiry?:boolean;catalogUnavailable?:boolean;initialProductId?:string;onSelectionChange?:(category:string,supply:SupplyType)=>void}){
  const [products,setProducts]=useState(initialProducts);
  const [refreshError,setRefreshError]=useState(catalogUnavailable);
  const [refreshing,setRefreshing]=useState(false);
@@ -83,7 +83,7 @@ export default function ShopGrid({products:initialProducts,initialCategory,initi
  const [savedOnly,setSavedOnly]=useState(false);
  const [saved,setSaved]=useState<string[]>([]);
  const [savedReady,setSavedReady]=useState(false);
- const [activeId,setActiveId]=useState<string|null>(null);
+ const [activeId,setActiveId]=useState<string|null>(initialProductId||null);
  const active=products.find(p=>p.id===activeId&&p.active!==false&&productSupplyType(p.supplyType)===selectedSupply);
  useEffect(()=>{if(activeId&&!active)setActiveId(null)},[activeId,active]);
  const root=useRef<HTMLElement>(null);
@@ -95,7 +95,7 @@ export default function ShopGrid({products:initialProducts,initialCategory,initi
   if(!cartReady||openedInquiry.current)return;
   openedInquiry.current=true;
   inquire(initialRequestType);
-  const url=new URL(location.href);url.searchParams.delete('inquiry');window.history.replaceState(window.history.state,'',url)
+  // Public shell owns navigation state; never publish filter parameters.
  },[initialInquiry,initialRequestType,cartReady,inquire]);
  useEffect(()=>{setProducts(initialProducts);setRefreshError(catalogUnavailable)},[initialProducts,catalogUnavailable]);
  const pending=useRef<AbortController|null>(null);
@@ -163,8 +163,8 @@ export default function ShopGrid({products:initialProducts,initialCategory,initi
  const dirty=category!=='all'||searching||formatGroup!=='all'||sort!=='catalog'||view!=='grid'||savedOnly;
  const resetAll=()=>{setCategory('all');setQuery('');setFormatGroup('all');setSort('catalog');setView('grid');setSavedOnly(false);setMobileFiltersOpen(false)};
  const switchSupply=(next:SupplyType)=>{if(next!==selectedSupply){setSelectedSupply(next);resetAll();setActiveId(null)}};
- // Keep collection deep links in sync without full route navigation.
- useEffect(()=>{const url=new URL(window.location.href);if(category==='all')url.searchParams.delete('category');else url.searchParams.set('category',category);url.searchParams.set('type',selectedSupply);if(url.href!==window.location.href)window.history.replaceState(window.history.state,'',url)},[category,selectedSupply]);
+
+ useEffect(()=>{onSelectionChange?.(category,selectedSupply)},[category,selectedSupply,onSelectionChange]);
 
  // Grouped fade-in on scroll. Only enabled after JS starts, so content stays visible without it.
  useEffect(()=>{

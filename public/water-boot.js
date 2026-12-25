@@ -35,18 +35,21 @@
     node.className = 'bubble-transition bubble-transition--' + phase + ' bubble-transition--' + (vertical ? 'vertical' : 'horizontal');
     node.setAttribute('aria-hidden', 'true');
     node.dataset.direction = vertical ? 'bottom-top' : 'left-right';
-    var count = vertical ? 28 : 44;
+    // More of the original small, clear glass bubbles, not larger or
+    // brighter particles. Keep their size/opacity distribution unchanged.
+    var count = vertical ? 104 : 168;
     for (var i=0; i<count; i++) {
       var bubble = document.createElement('i');
       bubble.className = 'bubble-transition__bubble';
       var depth = rand(i+7);
       var size = depth < .57 ? 12 + rand(i+17)*22 : depth < .88 ? 32 + rand(i+17)*30 : 64 + rand(i+17)*40;
       if (vertical) size *= .74;
-      // Stratify lanes to cover the whole screen, but vary size, drift, speed
-      // and phase so this reads as buoyant glass, not a rigid row of circles.
       var lane = 2 + ((i + rand(i+39)) / count) * 96;
-      var duration = 940 + rand(i+61)*300;
-      var delay = 110 - rand(i+81)*350 - elapsed;
+      var duration = 1280 + rand(i+61)*360;
+      // Spread the original bubbles both across lanes and along the
+      // direction of travel. The seed keeps both documents in phase.
+      var progress = .04 + ((i * .61803398875) % 1) * .92;
+      var delay = 420 - duration * progress - elapsed;
       bubble.style.setProperty('--lane', lane.toFixed(2)+'%');
       bubble.style.setProperty('--size', size.toFixed(1)+'px');
       bubble.style.setProperty('--drift', ((rand(i+107)-.5)*(vertical?52:82)).toFixed(1)+'px');
@@ -58,7 +61,7 @@
     }
     document.body.appendChild(node); overlay = node;
     // A bounded lifetime even if the network or CSS fails; never hold the UI.
-    removeTimer = setTimeout(function(){if(overlay===node)cleanup();}, Math.max(650, 1510 - elapsed));
+    removeTimer = setTimeout(function(){if(overlay===node)cleanup();}, Math.max(650, 2030 - elapsed));
   }
   function navigate(skip) {
     if (!destination) return;
@@ -80,7 +83,7 @@
     startedAt = Date.now();
     splash('departure',0);
     // Brief lead-in only. Navigation never waits for a visual effect/network.
-    navTimer = setTimeout(function(){navigate(false);}, 340);
+    navTimer = setTimeout(function(){navigate(false);}, 420);
   }, true);
   document.addEventListener('keydown', function (e) {
     if (e.key === 'Escape' && overlay) { if(destination)navigate(true); cleanup(); }
@@ -107,7 +110,7 @@
        nav?.type === 'back_forward') return;
     // Carry the same deterministic stream into the destination rather than
     // restarting it; cap elapsed progress on slow navigation so arrival remains visible.
-    var elapsed = Math.max(340, Math.min(620, Date.now() - (token.started || token.at)));
+    var elapsed = Math.max(420, Math.min(540, Date.now() - (token.started || token.at)));
     splash('arrival',elapsed);
   }
   if (document.readyState==='loading') document.addEventListener('DOMContentLoaded',boot,{once:true});

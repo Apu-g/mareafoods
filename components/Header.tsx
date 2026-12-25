@@ -6,7 +6,7 @@ import {useEffect, useRef, useState} from 'react';
 import {Menu,X} from 'lucide-react';
 import {CartButton} from './Cart';
 
-export default function Header() {
+export default function Header({publicShop=false}:{publicShop?:boolean}={}) {
  const path=usePathname();
  const [menu,setMenu]=useState(false);
  const toggle=useRef<HTMLButtonElement>(null);
@@ -24,13 +24,13 @@ export default function Header() {
  },[menu]);
  useEffect(()=>{setMenu(false);},[path]);
  const onClose=()=>setMenu(false);
- const shopActive=path==='/shop'||path.startsWith('/shop/');
+ const shopActive=publicShop||path==='/shop'||path.startsWith('/shop/');
  return <header ref={header} className="site-header">
   <div className="header-inner">
    <a className="brand-logo" href="/" aria-label="Marea Foods home" onClick={onClose}><span className="brand-emblem" aria-hidden="true"/></a>
    <nav id="marea-navigation" className={menu?'nav-links open':'nav-links'} aria-label="Main navigation">
-    <a className={path==='/'?'active':''} aria-current={path==='/'?'page':undefined} href="/" onClick={onClose}>Home</a>
-    <Link className={shopActive?'active':''} aria-current={shopActive?'page':undefined} href="/shop" onClick={onClose}>Sea Shop</Link>
+    <a className={path==='/'&&!publicShop?'active':''} aria-current={path==='/'&&!publicShop?'page':undefined} href="/" onClick={onClose}>Home</a>
+    <Link className={shopActive?'active':''} aria-current={shopActive?'page':undefined} href={publicShop?'/':'/shop'} data-marea-route={publicShop?'/shop':undefined} onClick={onClose}>Sea Shop</Link>
     <a href="/#seafood-types" onClick={onClose}>Our seafood</a>
     <a href="/#quality" onClick={onClose}>Quality &amp; delivery</a>
     <a href="/#contact" onClick={onClose}>Contact</a>
