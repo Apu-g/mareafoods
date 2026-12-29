@@ -9,6 +9,7 @@ import MotionPill from './MotionPill';
 import {useCart} from './Cart';
 import {categories,type Product} from '@/lib/catalog';
 import {initHomeEffects} from './text-effects/home-effects';
+import {cancelLiquidDrag,liquidMotionAllowed,LIQUID_DURATION,playLiquidDrag} from './liquid-drag';
 
 const MarketView=dynamic(()=>import('./MarketView'),{ssr:false});
 type View={view:'home'|'shop';category:string;supply:'fresh'|'frozen';requestType:'fresh'|'frozen'|'any';inquiry?:boolean;basket?:boolean;anchor?:string;productId?:string};
@@ -38,17 +39,21 @@ const countWords=['Zero','One','Two','Three','Four','Five','Six','Seven','Eight'
 export default function PublicExperience({markup,landingCSS,landingModule}:{markup:string;landingCSS:string;landingModule:string}){
  const pathname=usePathname();
  const router=useRouter();
+ const isAdmin=pathname==='/admin'||pathname.startsWith('/admin/');
  const isShop=pathname==='/shop'||pathname.startsWith('/shop/');
+ const [internalView,setInternalView]=useState<'home'|'shop'|null>(null);
+ const effectiveIsShop=internalView?internalView==='shop':isShop;
  const [query,setQuery]=useState('');
  const [catalog,setCatalog]=useState<Catalog|null>(null);
  const [revision,setRevision]=useState(0);
  const homeRef=useRef<HTMLDivElement>(null),marketRef=useRef<HTMLDivElement>(null);
  const catalogRef=useRef<Catalog|null>(null),fetchRef=useRef<Promise<Catalog>|null>(null),mounted=useRef(true);
  const navTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const liquidTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const cart=useCart();
  const cartRef=useRef(cart);cartRef.current=cart;
 
- const route=useMemo(()=>parseRoute(isShop,query),[isShop,query]);
+ const route=useMemo(()=>parseRoute(effectiveIsShop,query),[effectiveIsShop,query]);
  const routeRef=useRef(route);routeRef.current=route;
 
  const loadCatalog=useCallback((force=false)=>{
@@ -83,13 +88,14 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
  // WebGL water, bubbles and scroll observers keep their GPU resources alive.
  useEffect(()=>{
   mounted.current=true;
+  if(isAdmin||!homeRef.current)return()=>{mounted.current=false};
   if(!document.getElementById('marea-landing-module')){
    const script=document.createElement('script');script.id='marea-landing-module';script.type='module';script.src=landingModule;script.addEventListener('load',()=>{script.dataset.ready='true'},{once:true});document.body.append(script);
   }
-  const cleanup=initHomeEffects(homeRef.current!);
+  const cleanup=initHomeEffects(homeRef.current);
   const preload=setTimeout(prefetch,120);
   return()=>{clearTimeout(preload);cleanup();mounted.current=false};
- },[landingModule,prefetch]);
+ },[isAdmin,landingModule,prefetch]);
 
  // Admin creates or edits collections: refresh the home cards and shop lists live.
  useEffect(()=>{
@@ -101,7 +107,7 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
   return()=>{channel?.close();window.removeEventListener('storage',onStorage)};
  },[loadCatalog]);
 
- useEffect(()=>{if(isShop)void loadCatalog()},[isShop,loadCatalog]);
+ useEffect(()=>{if(effectiveIsShop)void loadCatalog()},[effectiveIsShop,loadCatalog]);
 
  // Keep the static landing category cards in sync with admin collections.
  useEffect(()=>{
@@ -140,15 +146,22 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
   window.scrollTo({top:0,left:0,behavior:'instant'});
  },[route.view,route.anchor]);
 
- const markDirection=useCallback((direction:string)=>{
+ const markDirection=useCallback((direction:string,ms=650)=>{
   document.documentElement.dataset.mareaNav=direction;
   if(navTimer.current)clearTimeout(navTimer.current);
-  navTimer.current=setTimeout(()=>{delete document.documentElement.dataset.mareaNav},650);
+  navTimer.current=setTimeout(()=>{delete document.documentElement.dataset.mareaNav},ms);
+ },[]);
+
+ useEffect(()=>()=>{
+  if(liquidTimer.current)clearTimeout(liquidTimer.current);
+  if(navTimer.current)clearTimeout(navTimer.current);
+  cancelLiquidDrag();
  },[]);
 
  // All internal `/shop` links in the Astro homepage are upgraded to Next.js
  // client navigation with a view-transition type; plain anchors stay native.
  useEffect(()=>{
+  if(isAdmin)return;
   const click=(event:MouseEvent)=>{
    if(event.defaultPrevented||event.button!==0||event.metaKey||event.ctrlKey||event.shiftKey||event.altKey)return;
    const a=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a[href]'):null;
@@ -156,17 +169,57 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
    const raw=a.getAttribute('href')||'';
    let url:URL;try{url=new URL(raw,location.origin)}catch{return}
    if(url.origin!==location.origin)return;
-   if(/^\/shop(?:\/|$|\?)/.test(url.pathname)){
+   const current=routeRef.current.view;
+   const toShop=/^\/shop(?:\/|$|\?)/.test(url.pathname);
+   const toHome=url.pathname==='/';
+   // Crossing between the editorial home and the shop sweeps one eased,
+   // transparent WebGL water band across the viewport. The route commits at
+   // the calm midpoint while water covers the swap; reduced motion navigates
+   // immediately. Same-view links stay native Next.js navigation.
+   if((current==='home'&&toShop)||(current==='shop'&&toHome)){
     event.preventDefault();
+    if(liquidTimer.current){clearTimeout(liquidTimer.current);liquidTimer.current=null}
     homeRef.current?.querySelector('#main-nav')?.removeAttribute('data-open');
     const menu=homeRef.current?.querySelector('#menu-toggle');
     menu?.setAttribute('aria-expanded','false');menu?.setAttribute('aria-label','Open menu');
+    const direction=toShop?TO_SHOP:TO_HOME;
+    const commit=()=>{
+     liquidTimer.current=null;
+     setInternalView(toShop?'shop':'home');
+     setQuery(url.search);
+     if(toShop){
+      window.scrollTo({top:0,behavior:'instant'});
+     }else if(url.hash){
+      requestAnimationFrame(()=>{
+       document.getElementById(url.hash.slice(1))?.scrollIntoView({behavior:'smooth'});
+      });
+     }else{
+      window.scrollTo({top:0,behavior:'instant'});
+     }
+    };
+    if(liquidMotionAllowed()){
+     markDirection('marea-liquid',1100);
+     void playLiquidDrag(direction);
+     const duration=matchMedia('(max-width:670px)').matches?LIQUID_DURATION.mobile:LIQUID_DURATION.desktop;
+     liquidTimer.current=setTimeout(commit,Math.round(duration*.44));
+    }else{
+     markDirection(direction);
+     commit();
+    }
     setQuery(url.search);
-    markDirection(TO_SHOP);
     void loadCatalog();
-    router.push(url.pathname+url.search+url.hash,{scroll:false,transitionTypes:[TO_SHOP]});
-   }else if(url.pathname==='/'&&(!url.hash||!isShop)){
-    if(routeRef.current.view==='home'&&!url.hash){event.preventDefault();window.scrollTo({top:0,behavior:'smooth'})}
+   }else if(current==='shop'&&toShop){
+    event.preventDefault();
+    setQuery(url.search);
+    window.scrollTo({top:0,behavior:'smooth'});
+   }else if(current==='home'&&toHome){
+    event.preventDefault();
+    if(url.hash){
+     const target=document.getElementById(url.hash.slice(1));
+     target?.scrollIntoView({behavior:'smooth'});
+    }else{
+     window.scrollTo({top:0,behavior:'smooth'});
+    }
    }
   };
   const hover=(event:PointerEvent)=>{
@@ -194,34 +247,34 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
    document.removeEventListener('pointerover',hover);
    if(navTimer.current)clearTimeout(navTimer.current);
   };
- },[isShop,loadCatalog,markDirection,prefetch,router]);
+ },[isAdmin,isShop,loadCatalog,markDirection,prefetch,router]);
 
  const selectionChanged=useCallback((category:string,supply:'fresh'|'frozen')=>{
   if(routeRef.current.view!=='shop')return;
-  const params=new URLSearchParams(window.location.search);
+  const params=new URLSearchParams();
   if(category==='all')params.delete('category');else params.set('category',category);
   if(supply==='fresh')params.set('type','fresh');else params.delete('type');
-  params.delete('inquiry');params.delete('basket');
   const next=params.toString();
-  history.replaceState(history.state,'','/shop'+(next?'?'+next:''));
+  setQuery(next?'?'+next:'');
  },[]);
 
  const product=route.productId?catalog?.products.find(p=>p.id===route.productId):undefined;
  const supply=product?.supplyType==='fresh'?'fresh':product?'frozen':route.supply;
+ if(isAdmin)return null;
  return <>
   <link rel="modulepreload" href={landingModule}/>
-  <link rel="stylesheet" href={landingCSS} media={isShop?'not all':'all'}/>
+  <link rel="stylesheet" href={landingCSS} media={effectiveIsShop?'not all':'all'}/>
   {/* A zero-size ViewTransition participant activates the browser's View
       Transitions API on real App Router navigations without cloning the DOM or
       covering the page with an opaque curtain. CSS animates the root snapshots. */}
   <ViewTransition
-   key={isShop?'shop':'home'}
+   key={effectiveIsShop?'shop':'home'}
    enter={{[TO_SHOP]:'marea-vt-forward',[TO_HOME]:'marea-vt-back',default:'none'}}
    exit={{[TO_SHOP]:'marea-vt-forward',[TO_HOME]:'marea-vt-back',default:'none'}}
    default="none"
   ><span className="marea-vt-sentinel" aria-hidden="true"/></ViewTransition>
-  <div ref={homeRef} id="marea-home-view" hidden={isShop} inert={isShop} aria-hidden={isShop||undefined} dangerouslySetInnerHTML={{__html:markup}}/>
-  <div id="marea-market-view" hidden={!isShop} inert={!isShop} aria-hidden={!isShop||undefined}>
+  <div ref={homeRef} id="marea-home-view" hidden={effectiveIsShop} inert={effectiveIsShop} aria-hidden={effectiveIsShop||undefined} dangerouslySetInnerHTML={{__html:markup}}/>
+  <div id="marea-market-view" hidden={!effectiveIsShop} inert={!effectiveIsShop} aria-hidden={!effectiveIsShop||undefined}>
    <a className="skip-link" href="#main">Skip to content</a><Header publicShop/>
    {catalog?<MarketView key={revision} products={catalog.products} collections={catalog.collections} category={route.category} selectedSupply={supply} requestType={route.requestType} inquiry={Boolean(route.inquiry)} catalogUnavailable={catalog.unavailable} initialProductId={product?.id} onSelectionChange={selectionChanged}/>:<main id="main" className="market-page"><section className="market-loading"><h1>Seafood collection</h1><p role="status">Loading the latest seafood selection…</p></section></main>}
    <Footer publicShop/><MotionPill/>

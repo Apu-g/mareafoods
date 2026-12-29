@@ -8,13 +8,41 @@ const monitor=p=>p.on('pageerror',e=>errors.push(e.message));
 
 async function instrument(page){
  await page.addInitScript(()=>{
-  window.__vt=[];
+  window.__vt=[];window.__liquidEvents=[];window.__liquidFrames=0;
   const orig=document.startViewTransition?.bind(document);
   document.startViewTransition=function(...args){
    window.__vt.push({types:args[0]?.types||[],t:performance.now()});
    return orig?orig(...args):{ready:Promise.resolve(),finished:Promise.resolve(),updateCallbackDone:Promise.resolve()};
   };
+  const origGetContext=HTMLCanvasElement.prototype.getContext;
+  HTMLCanvasElement.prototype.getContext=function(type,...rest){
+   const gl=origGetContext.call(this,type,...rest);
+   if(type==='webgl2'&&this.id==='marea-liquid-drag'&&gl){
+    const draw=gl.drawArrays.bind(gl);
+    gl.drawArrays=function(...args){window.__liquidFrames++;return draw(...args)};
+   }
+   return gl;
+  };
+  const sample=()=>{
+   const state={t:Math.round(performance.now()),canvas:!!document.getElementById('marea-liquid-drag'),dir:document.documentElement.dataset.mareaLiquid||null,path:location.pathname};
+   const last=window.__liquidEvents.at(-1);
+   if(!last||last.canvas!==state.canvas||last.dir!==state.dir||last.path!==state.path)window.__liquidEvents.push(state);
+  };
+  const watch=()=>{
+   new MutationObserver(sample).observe(document.documentElement,{attributes:true,attributeFilter:['data-marea-liquid'],childList:true});
+   new MutationObserver(sample).observe(document.body,{childList:true});
+   setInterval(sample,40);
+  };
+  if(document.body)watch();else document.addEventListener('DOMContentLoaded',watch,{once:true});
  });
+}
+
+async function liquidAudit(p,direction,from,to){
+ const report=await p.evaluate(()=>({events:window.__liquidEvents,frames:window.__liquidFrames,canvas:!!document.getElementById('marea-liquid-drag')}));
+ assert.ok(report.frames>0,'WebGL liquid drag band rendered ('+direction+')');
+ assert.ok(report.events.some(e=>e.canvas&&e.dir===direction&&e.path===from),'liquid band entered over '+from);
+ assert.ok(report.events.some(e=>e.canvas&&e.dir===direction&&e.path===to),'route committed to '+to+' under the liquid band');
+ assert.equal(report.canvas,false,'liquid canvas removed after the sweep');
 }
 const home=async p=>{await p.locator('#marea-home-view[data-ready=true]:not([hidden])').waitFor();assert.equal(new URL(p.url()).pathname,'/')};
 const shop=async p=>{await p.locator('#marea-market-view:not([hidden]) .market-page').waitFor();await p.locator('[role=tablist]').first().waitFor();assert.equal(new URL(p.url()).pathname,'/shop')};
@@ -48,6 +76,8 @@ try{
  await bounds(p,'1440');
 
  await p.locator('#main-nav a[href="/shop"]').click();await shop(p);
+ await p.waitForTimeout(900);
+ await liquidAudit(p,'to-shop','/','/shop');
  const vt1=await p.evaluate(()=>window.__vt);
  assert.ok(vt1.length>=1,'View Transition started on home → shop');
  assert.deepEqual(vt1.at(-1).types,['marea-to-shop']);
@@ -96,7 +126,10 @@ try{
  await p.locator('.hero-actions a[href="/shop"]').click();await shop(p);
  await p.goBack();await home(p);
  await p.goForward();await shop(p);
+ await p.evaluate(()=>{window.__liquidEvents=[];window.__liquidFrames=0});
  await p.getByRole('link',{name:'Home',exact:true}).first().click();await home(p);
+ await p.waitForTimeout(900);
+ await liquidAudit(p,'to-home','/shop','/');
  const vt2=await p.evaluate(()=>window.__vt);
  assert.ok(vt2.some(v=>v.types.includes('marea-to-home')),'View Transition started on shop → home');
 
@@ -123,11 +156,12 @@ try{
  }
 
  const reduced=await browser.newContext({reducedMotion:'reduce'});
- const rp=await reduced.newPage();monitor(rp);
+ const rp=await reduced.newPage();monitor(rp);await instrument(rp);
  await rp.goto(base+'/',{waitUntil:'domcontentloaded'});await home(rp);
  await rp.locator('#main-nav a[href="/shop"]').click();await shop(rp);
+ assert.equal(await rp.evaluate(()=>window.__liquidFrames),0,'reduced motion skips the liquid drag');
  await reduced.close();
 
  assert.deepEqual(errors,[]);
- console.log('PASS native View Transitions both directions, filters, history, deep links, responsive bounds, reduced motion, no page errors');
+ console.log('PASS optimized liquid drag + native View Transitions both directions, filters, history, deep links, responsive bounds, reduced motion, no page errors');
 }finally{await browser.close()}

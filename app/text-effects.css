@@ -1,5 +1,5 @@
 /* ---------- Vapour text headings ---------- */
-.marea-vapour-host{position:relative}
+.marea-vapour,.marea-vapour-host{position:relative}
 .marea-vapour .marea-vapour-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2;overflow:visible}
 .marea-vapour .marea-vapour-source{display:block;-webkit-text-fill-color:transparent!important;text-shadow:none!important;animation:none!important;transform:none!important;opacity:1!important;transition:none!important}
 .market-hero h1 .marea-vapour-source.is-accent{font-style:normal;color:#e8d3a0}

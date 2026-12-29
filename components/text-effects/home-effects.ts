@@ -2,7 +2,7 @@
 // reversible word-by-word scroll reveals for all text.
 import {createVapourEffect,measureVapourLine,motionAllowed,type VapourHandle} from './vapour-engine';
 
-const VAPOUR_SELECTORS=['#hero-title','#dive-title'];
+const VAPOUR_SELECTORS=['#hero-title'];
 
 const BLOCK_SELECTOR='h1,h2,h3,h4,h5,h6,p,li,figcaption,blockquote,dt,dd,a,button';
 const FALLBACK_BLOCK='div,td,th,section,article';

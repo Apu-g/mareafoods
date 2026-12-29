@@ -32,10 +32,12 @@ if(stage&&host&&first&&second){
  const measure=()=>{headerHeight=document.querySelector('.topbar')?.offsetHeight||0;top=stage.getBoundingClientRect().top+scrollY;travel=Math.max(1,stage.offsetHeight-stage.querySelector('.tank-viewport').offsetHeight);dirty=true;};
  const setPhase=p=>{if(phase===p)return;phase=p;const a=p===2?first:second,b=p===2?second:first;a.setAttribute('aria-hidden','true');a.inert=true;b.removeAttribute('aria-hidden');b.inert=false;stage.dataset.chapter=String(p)};
  const layout=p=>{
-  const blend=ease(.34,.66,p),a=1-blend,b=blend;
+  // Sequential eased fade: the outgoing chapter clears before the incoming
+  // one arrives, so the two ocean scenes never collide mid-crossfade.
+  const a=1-ease(.35,.48,p),b=ease(.52,.65,p);
   stage.style.setProperty('--scene-one',a.toFixed(3));stage.style.setProperty('--scene-two',b.toFixed(3));
-  stage.style.setProperty('--shift-one',(-18*b).toFixed(1)+'px');stage.style.setProperty('--shift-two',(18*a).toFixed(1)+'px');
-  setPhase(phase===2?(p<.47?1:2):(p>=.53?2:1));
+  stage.style.setProperty('--shift-one',(-16*(1-a)).toFixed(1)+'px');stage.style.setProperty('--shift-two',(16*(1-b)).toFixed(1)+'px');
+  setPhase(phase===2?(p<.50?1:2):(p>=.50?2:1));
  };
  const loop=now=>{
   if(!engine||!visible||document.hidden||motionBlocked())return;

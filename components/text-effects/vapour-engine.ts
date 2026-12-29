@@ -149,7 +149,7 @@ export function createVapourEffect(container: HTMLElement, canvas: HTMLCanvasEle
     return (m as TextMetrics & {fontBoundingBoxDescent?:number}).fontBoundingBoxDescent??line.fontSize*dpr*0.2;
    })();
    configureFont(octx,line,dpr);
-   octx.textBaseline='alphabetic';
+   octx.textBaseline='middle';
    octx.fillStyle=line.color;
    const lineHeight=Math.max(1,line.lineHeight*dpr);
    const x=line.x*dpr, y=line.y*dpr;
@@ -159,8 +159,8 @@ export function createVapourEffect(container: HTMLElement, canvas: HTMLCanvasEle
     octx.textAlign='left';
     if(line.textAlign==='center'){drawX=x+line.width*dpr/2;octx.textAlign='center'}
     else if(line.textAlign==='right'){drawX=x+line.width*dpr;octx.textAlign='right'}
-    const baseline=y+i*lineHeight+(lineHeight-(asc+desc))/2+asc;
-    octx.fillText(row,drawX,baseline);
+    const midY=rows.length===1?y+line.height*dpr*0.5:y+(i+0.5)*lineHeight;
+    octx.fillText(row,drawX,midY);
    }
   }
   void canvasRect;
@@ -191,10 +191,12 @@ export function createVapourEffect(container: HTMLElement, canvas: HTMLCanvasEle
   imageData=ctx.createImageData(W,H);
   pixels=new Uint32Array(imageData.data.buffer);
   pointer.radius=Math.max(54,Math.min(130,Math.max(cssW,cssH)*0.9))*dpr;
-  if(!preserveMode||!started){mode='fadeIn';modeTime=0;fade=0}
-  else if(mode==='fadeIn'){fade=0}
+  if(!preserveMode||!started){mode='wait';modeTime=0;fade=1}
+  else if(mode==='fadeIn'){mode='wait';fade=1}
   else if(mode==='vaporize'){mode='wait';modeTime=0}
   stirring=false;
+  // Draw immediately so particles never disappear after resize or font load.
+  draw(1);
   return true;
  }
 
@@ -339,9 +341,6 @@ export function createVapourEffect(container: HTMLElement, canvas: HTMLCanvasEle
     draw(1);
     if(!pointer.active&&!moving)stirring=false;
    }
-   if(modeTime>=WAIT_SECONDS){
-    mode='vaporize';modeTime=0;vaporizeProgress=0;stirring=false;
-   }
    return;
   }
   // vaporize
@@ -373,9 +372,7 @@ export function createVapourEffect(container: HTMLElement, canvas: HTMLCanvasEle
  }
  function onPointerDown(e:PointerEvent){
   onPointerMove(e);
-  if(mode==='wait'){
-   mode='vaporize';modeTime=0;vaporizeProgress=0;
-  }
+  if(mode==='wait')stirring=true;
  }
  function onPointerLeave(){pointer.active=false}
 
@@ -438,7 +435,7 @@ export function createVapourEffect(container: HTMLElement, canvas: HTMLCanvasEle
    if(started)rebuild(true);
   },
   vaporize(){
-   if(mode==='wait'){mode='vaporize';modeTime=0;vaporizeProgress=0}
+   // Disabled: text particles stay permanently visible and interactive.
   },
  };
 }
