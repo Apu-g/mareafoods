@@ -1,0 +1,23 @@
+/* ---------- Vapour text headings ---------- */
+.marea-vapour-host{position:relative}
+.marea-vapour .marea-vapour-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2;overflow:visible}
+.marea-vapour .marea-vapour-source{display:block;-webkit-text-fill-color:transparent!important;text-shadow:none!important;animation:none!important;transform:none!important;opacity:1!important;transition:none!important}
+.market-hero h1 .marea-vapour-source.is-accent{font-style:normal;color:#e8d3a0}
+.market-hero .marea-vapour-host{animation:none!important}
+
+/* ---------- Reversible staggered text ---------- */
+.marea-sw{display:inline-block}
+.marea-sw-group{display:inline-block;min-width:0;max-width:100%;overflow-wrap:break-word}
+.deep-caption .marea-sw-group{flex:1 1 0;min-width:0}
+.marea-stagger-active .marea-sw{transition:opacity .78s cubic-bezier(.22,.7,.2,1),transform .9s cubic-bezier(.22,.7,.2,1),filter .7s ease}
+.marea-stagger-active .marea-sw{opacity:0;transform:translate3d(0,.6em,0)}
+.marea-stagger-active.marea-stagger-title .marea-sw{filter:blur(7px)}
+.marea-stagger-active.is-stagger-in .marea-sw{opacity:1;transform:none;filter:blur(0)}
+.marea-stagger-active.is-stagger-in .marea-sw{transition-delay:calc(var(--marea-i,0) * 34ms)}
+.marea-stagger-active.marea-stagger-title.is-stagger-in .marea-sw{transition-delay:calc(var(--marea-i,0) * 48ms)}
+
+@media(prefers-reduced-motion:reduce){
+ html:not([data-motion-opt-in="true"]) .marea-stagger-active .marea-sw{opacity:1!important;transform:none!important;filter:none!important;transition:none!important}
+ html:not([data-motion-opt-in="true"]) .marea-vapour .marea-vapour-source{-webkit-text-fill-color:currentColor!important}
+ html:not([data-motion-opt-in="true"]) .marea-vapour .marea-vapour-canvas{display:none!important}
+}

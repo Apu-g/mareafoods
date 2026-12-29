@@ -1,9 +1,14 @@
 'use client';
+import Link from 'next/link';
 import {Download,ArrowDown,ArrowRight,Snowflake} from 'lucide-react';
 import ShopGrid from './ShopGrid';
 import WaterArt from './WaterArt';
-import {categories,type Product} from '@/lib/catalog';
-export default function MarketView({products,category,selectedSupply,requestType,inquiry,catalogUnavailable,initialProductId,onSelectionChange}:{products:Product[];category:string;selectedSupply:'fresh'|'frozen';requestType:'fresh'|'frozen'|'any';inquiry:boolean;catalogUnavailable:boolean;initialProductId?:string;onSelectionChange?:(category:string,supply:"fresh"|"frozen")=>void}){
+import {type Product} from '@/lib/catalog';
+import VapourText from './text-effects/VapourText';
+import Stagger from './text-effects/Stagger';
+export type MarketCollection={id:string;name:string;tagline?:string;description?:string;imageIndex?:number;count?:number};
+export default function MarketView({products,collections,category,selectedSupply,requestType,inquiry,catalogUnavailable,initialProductId,onSelectionChange}:{products:Product[];collections?:MarketCollection[];category:string;selectedSupply:'fresh'|'frozen';requestType:'fresh'|'frozen'|'any';inquiry:boolean;catalogUnavailable:boolean;initialProductId?:string;onSelectionChange?:(category:string,supply:"fresh"|"frozen")=>void}){
+ const collectionCount=collections?.length??6;
  return <main id="main" className="market-page">
   <section className="market-hero">
    <div className="market-hero-sea" aria-hidden="true"><span/><span/><span/><span/><span/><span/></div>
@@ -14,12 +19,12 @@ export default function MarketView({products,category,selectedSupply,requestType
    </div>
    <div className="market-wrap market-hero-inner">
     <div className="market-hero-copy">
-     <nav className="market-crumb" aria-label="Breadcrumb"><a href="/">Home</a><ArrowRight size={13}/><span>Seafood collection</span></nav>
-     <p className="market-kicker">The Marea sea market</p>
-     <h1>Premium seafood.<br/><em>More possibilities.</em></h1>
-     <p className="market-intro">Explore premium frozen seafood and request fresh catch sourced to your needs. Plan one day ahead for procurement; our team confirms availability and pricing.</p>
+     <nav className="market-crumb" aria-label="Breadcrumb"><Link href="/" transitionTypes={['marea-to-home']}>Home</Link><ArrowRight size={13}/><span>Seafood collection</span></nav>
+     <Stagger as="p" className="market-kicker" text="The Marea sea market"/>
+     <VapourText as="h1" lines={[{text:'Premium seafood.'},{text:'More possibilities.',className:'is-accent'}]} />
+     <Stagger as="p" className="market-intro" text="Explore premium frozen seafood and request fresh catch sourced to your needs. Plan one day ahead for procurement; our team confirms availability and pricing."/>
      <div className="market-hero-actions"><a className="market-primary" href="#products">Shop the catch <ArrowDown size={19}/></a><a className="market-download" href="/catalog.pdf" download><Download size={17}/> Download catalogue</a></div>
-     <div className="market-hero-meta"><span><Snowflake size={17}/> Fresh &amp; frozen seafood</span><span>Browse the catalogue</span><span>{categories.length} collections</span></div>
+     <div className="market-hero-meta"><span><Snowflake size={17}/> Fresh &amp; frozen seafood</span><span>Browse the catalogue</span><span>{collectionCount} collections</span></div>
     </div>
     <div className="market-hero-card">
      <WaterArt className="market-hero-photo" src="/images/seafood-1.jpg" alt="Premium seafood selection from Marea" waterline={0.6} strength={0.85} priority/>
@@ -31,6 +36,6 @@ export default function MarketView({products,category,selectedSupply,requestType
     </div>
    </div>
   </section>
-  <ShopGrid products={products} initialCategory={category} initialSupplyType={selectedSupply} initialRequestType={requestType} initialInquiry={inquiry} catalogUnavailable={catalogUnavailable} initialProductId={initialProductId} onSelectionChange={onSelectionChange}/>
+  <ShopGrid products={products} collections={collections} initialCategory={category} initialSupplyType={selectedSupply} initialRequestType={requestType} initialInquiry={inquiry} catalogUnavailable={catalogUnavailable} initialProductId={initialProductId} onSelectionChange={onSelectionChange}/>
  </main>
 }

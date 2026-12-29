@@ -1,7 +1,7 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState,type ChangeEvent,type FormEvent} from 'react';
-import {Lock,LogOut,Plus,Upload,Trash2,Pencil,Search,Check,Camera,IndianRupee,ImageOff} from 'lucide-react';
-import {categories,formatPrice} from '@/lib/catalog';
+import {Lock,LogOut,Plus,Upload,Trash2,Pencil,Search,Check,Camera,IndianRupee,ImageOff,X} from 'lucide-react';
+import {categories as bundledCategories,formatPrice} from '@/lib/catalog';
 import AdminInquiries from './AdminInquiries';
 import {LayoutGrid,MessageCircle} from 'lucide-react';
 
@@ -13,8 +13,10 @@ function announceCatalogueChange(){
  try{const channel=new BroadcastChannel(CATALOG_EVENT);channel.postMessage({type:'updated'});channel.close()}catch{}
 }
 const STATIC_IDS=new Set(['shrimp-1','shrimp-2','shrimp-3','shrimp-4','marine-1','marine-2','marine-3','marine-4','marine-5','marine-6','marine-7','marine-8','marine-9','marine-10','marine-11','freshwater-1','freshwater-2','freshwater-3','cephalopods-1','cephalopods-2','cephalopods-3','shellfish-1','shellfish-2','shellfish-3','shellfish-4','ready-1','ready-2','ready-3','ready-4','ready-5']);
+type AdminCollection={id:string;name:string;tagline?:string;description?:string;imageIndex?:number;count?:number};
+const FALLBACK_COLLECTIONS:AdminCollection[]=bundledCategories.map((c,i)=>({id:c.id,name:c.name,tagline:c.tagline,description:c.description,imageIndex:i}));
 const imageFor=(p:Pick<AdminProduct,'id'|'imageUrl'>)=>p.imageUrl||(STATIC_IDS.has(p.id)?'/images/products/'+p.id+'.webp':'');
-const EMPTY={name:'',category:categories[0]?.id||'shrimp',supplyType:'frozen' as 'frozen'|'fresh',price:'',description:'',format:'',badge:'',active:true};
+const EMPTY={name:'',category:bundledCategories[0]?.id||'shrimp',supplyType:'frozen' as 'frozen'|'fresh',price:'',description:'',format:'',badge:'',active:true};
 type FormState=typeof EMPTY;
 
 export default function AdminClient({initialAuth,configured,setupHint,dbReady}:{initialAuth:boolean;configured:boolean;setupHint:string;dbReady:boolean}){
@@ -39,16 +41,35 @@ export default function AdminClient({initialAuth,configured,setupHint,dbReady}:{
  const [statusFilter,setStatusFilter]=useState<'all'|'live'|'hidden'>('all');
  const [supplyFilter,setSupplyFilter]=useState<'all'|'frozen'|'fresh'>('all');
  const [section,setSection]=useState<'catalogue'|'enquiries'>('catalogue');
+ const [collections,setCollections]=useState<AdminCollection[]>(FALLBACK_COLLECTIONS);
+ const [addingCollection,setAddingCollection]=useState(false);
+ const [collectionForm,setCollectionForm]=useState({name:'',tagline:'',description:''});
+ const [collectionSaving,setCollectionSaving]=useState(false);
+ const [collectionError,setCollectionError]=useState('');
+ const [collectionBusy,setCollectionBusy]=useState('');
  const loadSequence=useRef(0);
  const mutation=useRef(false);
- const actionBusy=saving||Boolean(busyId)||signingOut;
+ const actionBusy=saving||Boolean(busyId)||signingOut||collectionSaving||Boolean(collectionBusy);
  const fileInput=useRef<HTMLInputElement>(null);
 
  const endSession=useCallback(()=>{
   loadSequence.current++;
   setAuth(false);setProducts([]);setEditing(null);setForm(EMPTY);setFile(null);setSection('catalogue');
   setPreview('');setRemoveImage(false);setNotice('');setFormError('');setLoading(false);
+  setCollections(FALLBACK_COLLECTIONS);setAddingCollection(false);setCollectionForm({name:'',tagline:'',description:''});setCollectionError('');setCollectionSaving(false);setCollectionBusy('');
  },[]);
+ const loadCollections=useCallback(async()=>{
+  try{
+   const res=await fetch('/api/admin/collections',{cache:'no-store'});
+   if(res.status===401){endSession();return}
+   if(!res.ok)return;
+   const data=await res.json().catch(()=>({}));
+   if(!Array.isArray(data.collections))return;
+   const list=data.collections as AdminCollection[];
+   setCollections(list);
+   setForm(v=>list.some(c=>c.id===v.category)?v:{...v,category:list[0]?.id??v.category});
+  }catch{}
+ },[endSession]);
  const load=useCallback(async()=>{
   if(mutation.current)return;
   const request=++loadSequence.current;
@@ -66,17 +87,54 @@ export default function AdminClient({initialAuth,configured,setupHint,dbReady}:{
   finally{if(request===loadSequence.current)setLoading(false)}
  },[endSession]);
 
- useEffect(()=>{if(auth)void load();return ()=>{loadSequence.current++}},[auth,load]);
+ useEffect(()=>{if(auth){void load();void loadCollections()}return ()=>{loadSequence.current++}},[auth,load,loadCollections]);
  useEffect(()=>()=>{if(preview.startsWith('blob:'))URL.revokeObjectURL(preview)},[preview]);
  function beginMutation(){
   if(mutation.current)return false;
   mutation.current=true;loadSequence.current++;setLoading(false);setFormError('');setNotice('');
   return true;
  }
- function finishMutation(refresh=false){
-  mutation.current=false;
-  if(refresh)void load();
- }
+   function finishMutation(refresh=false){
+   mutation.current=false;
+   if(refresh){void load();void loadCollections();}
+  }
+  async function addCollection(){
+   if(collectionSaving||mutation.current||!dbReady)return;
+   const name=collectionForm.name.trim();
+   if(name.length<2||name.length>60){setCollectionError('Enter a collection name between 2 and 60 characters.');return}
+   if(!beginMutation())return;
+   setCollectionSaving(true);setCollectionError('');setAddingCollection(true);
+   try{
+    const res=await fetch('/api/admin/collections',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name:collectionForm.name,tagline:collectionForm.tagline,description:collectionForm.description})});
+    if(res.status===401){endSession();return}
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||'Could not add the collection.');
+    const saved=data.collection as AdminCollection;
+    if(!saved?.id)throw new Error('Unexpected response. Please refresh.');
+    setCollections(list=>[...list.filter(c=>c.id!==saved.id),saved]);
+    setForm(v=>({...v,category:saved.id}));
+    setCollectionForm({name:'',tagline:'',description:''});
+    setAddingCollection(false);
+    setNotice('Collection "'+saved.name+'" added. It now appears on the home page and shop.');
+    announceCatalogueChange();
+   }catch(err){setCollectionError(err instanceof Error?err.message:'Could not add the collection.')}
+   finally{setCollectionSaving(false);finishMutation()}
+  }
+  async function removeCollection(c:AdminCollection){
+   if(mutation.current||!dbReady||!confirm('Delete the empty collection "'+c.name+'"?'))return;
+   if(!beginMutation())return;
+   setCollectionBusy(c.id);
+   try{
+    const res=await fetch('/api/admin/collections/'+encodeURIComponent(c.id),{method:'DELETE'});
+    if(res.status===401){endSession();return}
+    const data=await res.json().catch(()=>({}));
+    if(!res.ok)throw new Error(data.error||'Could not delete the collection.');
+    setCollections(list=>list.filter(x=>x.id!==c.id));
+    setNotice('Collection "'+c.name+'" deleted.');
+    announceCatalogueChange();
+   }catch(err){setCollectionError(err instanceof Error?err.message:'Could not delete the collection.')}
+   finally{setCollectionBusy('');finishMutation()}
+  }
 
  async function login(e:FormEvent){
   e.preventDefault();if(loginBusy)return;
@@ -241,6 +299,29 @@ export default function AdminClient({initialAuth,configured,setupHint,dbReady}:{
       <div><p className="admin-kicker">{editing?'Edit product':'New product'}</p><h2>{editing?editing.name:'Add a product'}</h2></div>
       {editing&&<button type="button" className="admin-btn ghost small" onClick={resetForm} disabled={actionBusy}><Plus size={15}/> New</button>}
      </div>
+     <div className="admin-collections">
+      <div className="admin-collections-head">
+       <div><p className="admin-kicker">Collections</p><p className="admin-hint">{collections.length} seafood collections. New ones appear on the home page and shop right away.</p></div>
+       <button type="button" className="admin-plus-btn" aria-label="Add collection" aria-expanded={addingCollection} title="Add a new collection" onClick={()=>{setCollectionError('');setAddingCollection(v=>!v)}} disabled={actionBusy||!dbReady}>{addingCollection?<X size={19}/>:<Plus size={19}/>}</button>
+      </div>
+      <div className="admin-collection-chips">
+       {collections.map(c=><span className="admin-collection-chip" key={c.id}>
+        {c.name}
+        {typeof c.count==='number'&&<b>{c.count}</b>}
+        {c.count===0&&<button type="button" aria-label={'Delete collection '+c.name} title="Delete empty collection" onClick={()=>void removeCollection(c)} disabled={actionBusy||!dbReady}><Trash2 size={12}/></button>}
+       </span>)}
+      </div>
+      {addingCollection&&<div className="admin-collection-form">
+       <label>Collection name<input value={collectionForm.name} onChange={e=>setCollectionForm({...collectionForm,name:e.target.value})} maxLength={60} placeholder="e.g. Live Crabs" disabled={collectionSaving||!dbReady}/></label>
+       <label>Tagline (optional)<input value={collectionForm.tagline} onChange={e=>setCollectionForm({...collectionForm,tagline:e.target.value})} maxLength={140} placeholder="Short line shown on the home card" disabled={collectionSaving||!dbReady}/></label>
+       <label>Description (optional)<textarea rows={2} value={collectionForm.description} onChange={e=>setCollectionForm({...collectionForm,description:e.target.value})} maxLength={500} placeholder="Shown on product cards and detail pages." disabled={collectionSaving||!dbReady}/></label>
+       {collectionError&&<p className="admin-error" role="alert">{collectionError}</p>}
+       <div className="admin-form-actions">
+        <button type="button" className="admin-btn primary" onClick={()=>void addCollection()} disabled={actionBusy||!dbReady}>{collectionSaving?'Adding…':'Add collection'}</button>
+        <button type="button" className="admin-btn ghost" onClick={()=>{setAddingCollection(false);setCollectionError('')}} disabled={collectionSaving}>Cancel</button>
+       </div>
+      </div>}
+     </div>
      <form onSubmit={save} className="admin-form">
       <fieldset className="admin-fields" disabled={actionBusy||!dbReady}>
       <div className="admin-upload">
@@ -256,7 +337,7 @@ export default function AdminClient({initialAuth,configured,setupHint,dbReady}:{
       </div>
       <label>Product name<input value={form.name} onChange={e=>setForm({...form,name:e.target.value})} required minLength={2} maxLength={120} placeholder="e.g. Black Tiger Prawn"/></label>
       <div className="admin-row">
-       <label>Collection<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
+       <label>Collection<select value={form.category} onChange={e=>setForm({...form,category:e.target.value})}>{collections.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select></label>
        <label>Starting price (₹)<span className="admin-price-input"><IndianRupee size={15}/><input type="number" inputMode="decimal" min={0} max={10000000} step="0.01" value={form.price} onChange={e=>setForm({...form,price:e.target.value})} required placeholder="0"/></span></label>
       </div>
       <label>Seafood type<select value={form.supplyType} onChange={e=>setForm({...form,supplyType:e.target.value as FormState['supplyType']})}><option value="frozen">Frozen Seafood</option><option value="fresh">Fresh Catch Seafood</option></select></label>

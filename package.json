@@ -17,7 +17,7 @@
     "db:local": "node scripts/local-db.mjs",
     "test:browser": "node scripts/smoke.mjs",
     "test:mongo": "node scripts/mongo-integration.mjs",
-    "build:landing": "astro build --root landing && node scripts/prepare-public-shell.mjs",
+    "build:landing": "astro build --root landing",
     "test:landing": "node scripts/verify-astro-landing.mjs",
     "test:cursor": "node scripts/verify-cursor-water.mjs",
     "test:market": "node scripts/verify-market.mjs",

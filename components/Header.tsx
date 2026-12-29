@@ -27,15 +27,15 @@ export default function Header({publicShop=false}:{publicShop?:boolean}={}) {
  const shopActive=publicShop||path==='/shop'||path.startsWith('/shop/');
  return <header ref={header} className="site-header">
   <div className="header-inner">
-   <a className="brand-logo" href="/" aria-label="Marea Foods home" onClick={onClose}><span className="brand-emblem" aria-hidden="true"/></a>
+   <Link className="brand-logo" href="/" aria-label="Marea Foods home" transitionTypes={['marea-to-home']} onClick={onClose}><span className="brand-emblem" aria-hidden="true"/></Link>
    <nav id="marea-navigation" className={menu?'nav-links open':'nav-links'} aria-label="Main navigation">
-    <a className={path==='/'&&!publicShop?'active':''} aria-current={path==='/'&&!publicShop?'page':undefined} href="/" onClick={onClose}>Home</a>
-    <Link className={shopActive?'active':''} aria-current={shopActive?'page':undefined} href={publicShop?'/':'/shop'} data-marea-route={publicShop?'/shop':undefined} onClick={onClose}>Sea Shop</Link>
-    <a href="/#seafood-types" onClick={onClose}>Our seafood</a>
-    <a href="/#quality" onClick={onClose}>Quality &amp; delivery</a>
-    <a href="/#contact" onClick={onClose}>Contact</a>
+    <Link className={!shopActive?'active':''} aria-current={!shopActive?'page':undefined} href="/" transitionTypes={['marea-to-home']} onClick={onClose}>Home</Link>
+    <Link className={shopActive?'active':''} aria-current={shopActive?'page':undefined} href="/shop" transitionTypes={['marea-to-shop']} onClick={onClose}>Sea Shop</Link>
+    <Link href="/#seafood-types" transitionTypes={['marea-to-home']} onClick={onClose}>Our seafood</Link>
+    <Link href="/#quality" transitionTypes={['marea-to-home']} onClick={onClose}>Quality &amp; delivery</Link>
+    <Link href="/#contact" transitionTypes={['marea-to-home']} onClick={onClose}>Contact</Link>
    </nav>
    <div className="header-tools"><CartButton/><button ref={toggle} className="icon-btn mobile-menu" onClick={()=>setMenu(v=>!v)} aria-controls="marea-navigation" aria-expanded={menu} aria-label={menu?'Close menu':'Open menu'}>{menu?<X/>:<Menu/>}</button></div>
   </div>
- </header>
+ </header>;
 }

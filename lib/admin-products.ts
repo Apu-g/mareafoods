@@ -3,7 +3,8 @@ import {randomBytes} from 'node:crypto';
 import {revalidatePath} from 'next/cache';
 import {query,needsDatabaseMigration} from './db';
 import {readCatalogRows} from './catalog-query.mjs';
-import {categories,type Product,type SupplyType} from './catalog';
+import type {Product,SupplyType} from './catalog';
+import {listCollectionsAdmin,bundledCollections} from './collections-server';
 import {PRODUCT_ID_PATTERN,parseStartingPrice} from './product-validation.mjs';
 import {putObject,deleteObject,storageConfigured} from './storage';
 
@@ -32,7 +33,7 @@ export type ProductFields={id?:string;name?:string;category?:string;supplyType?:
 export async function upsertProduct(fields:ProductFields,file:File|null){
  const name=String(fields.name??'').trim();
  const category=String(fields.category??'').trim();
- const cat=categories.find(c=>c.id===category);
+ const cat=((await listCollectionsAdmin().catch(()=>bundledCollections()))).find(c=>c.id===category);
  const requestedSupply=fields.supplyType;
  if(requestedSupply!==undefined&&requestedSupply!=='frozen'&&requestedSupply!=='fresh')throw new UserError('Choose a valid supply type: frozen or fresh.');
  const price=parseStartingPrice(fields.price);

@@ -1,0 +1,51 @@
+/* Native View Transitions for real `/` <-> `/shop` App Router navigations.
+   The browser crossfades actual rendered page snapshots over ~300ms with a
+   gentle directional drift — no opaque curtain, no DOM cloning, no dark flash. */
+.marea-vt-sentinel{position:absolute;width:0;height:0;overflow:hidden;pointer-events:none}
+::view-transition{pointer-events:none}
+
+/* Keep the sticky site header visually anchored between views. */
+.topbar,.site-header{view-transition-name:marea-topbar}
+::view-transition-group(marea-topbar){animation:none;z-index:100}
+::view-transition-old(marea-topbar){display:none}
+::view-transition-new(marea-topbar){animation:none}
+
+html:not([data-marea-nav])::view-transition-old(root),
+html:not([data-marea-nav])::view-transition-new(root){animation:none}
+
+html[data-marea-nav="marea-to-shop"]::view-transition-old(root){animation:300ms cubic-bezier(.4,0,.8,.4) both marea-vt-leave-left}
+html[data-marea-nav="marea-to-shop"]::view-transition-new(root){animation:320ms cubic-bezier(.16,1,.3,1) both marea-vt-enter-right}
+html[data-marea-nav="marea-to-home"]::view-transition-old(root){animation:300ms cubic-bezier(.4,0,.8,.4) both marea-vt-leave-right}
+html[data-marea-nav="marea-to-home"]::view-transition-new(root){animation:320ms cubic-bezier(.16,1,.3,1) both marea-vt-enter-left}
+
+@keyframes marea-vt-leave-left{
+ from{opacity:1;transform:none;filter:blur(0)}
+ to{opacity:0;transform:translate3d(-22px,0,0);filter:blur(2px)}
+}
+@keyframes marea-vt-enter-right{
+ from{opacity:0;transform:translate3d(26px,0,0);filter:blur(2px)}
+ to{opacity:1;transform:none;filter:blur(0)}
+}
+@keyframes marea-vt-leave-right{
+ from{opacity:1;transform:none;filter:blur(0)}
+ to{opacity:0;transform:translate3d(22px,0,0);filter:blur(2px)}
+}
+@keyframes marea-vt-enter-left{
+ from{opacity:0;transform:translate3d(-26px,0,0);filter:blur(2px)}
+ to{opacity:1;transform:none;filter:blur(0)}
+}
+
+@media(max-width:670px){
+ html[data-marea-nav="marea-to-shop"]::view-transition-old(root){animation-name:marea-vt-leave-up}
+ html[data-marea-nav="marea-to-shop"]::view-transition-new(root){animation-name:marea-vt-enter-down}
+ html[data-marea-nav="marea-to-home"]::view-transition-old(root){animation-name:marea-vt-leave-down}
+ html[data-marea-nav="marea-to-home"]::view-transition-new(root){animation-name:marea-vt-enter-up}
+ @keyframes marea-vt-leave-up{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(0,-18px,0)}}
+ @keyframes marea-vt-enter-down{from{opacity:0;transform:translate3d(0,20px,0)}to{opacity:1;transform:none}}
+ @keyframes marea-vt-leave-down{from{opacity:1;transform:none}to{opacity:0;transform:translate3d(0,18px,0)}}
+ @keyframes marea-vt-enter-up{from{opacity:0;transform:translate3d(0,-20px,0)}to{opacity:1;transform:none}}
+}
+
+@media(prefers-reduced-motion:reduce){
+ ::view-transition-group(*),::view-transition-old(*),::view-transition-new(*){animation:none!important}
+}

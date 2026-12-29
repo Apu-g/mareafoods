@@ -1,7 +1,7 @@
 'use client';
-import {useCallback,useEffect,useMemo,useRef,useState,type CSSProperties} from 'react';
+import {useCallback,useEffect,useMemo,useRef,useState,useTransition,type CSSProperties} from 'react';
 import {Search,SlidersHorizontal,X,Heart,ArrowUpRight,LayoutGrid,List,ArrowDown,RotateCcw,Snowflake,Sparkles,ShoppingBag,ChevronDown,MessageCircle,Clock3} from 'lucide-react';
-import {categories,type Product} from '@/lib/catalog';
+import {categories as bundledCategories,type Product} from '@/lib/catalog';
 import ProductCard from './ProductCard';
 import ProductModal from './ProductModal';
 import SeafoodImage from './SeafoodImage';
@@ -66,8 +66,12 @@ function Row({id,eyebrow,title,note,items,tone,onOpen,saved,onToggleSave}:{id:st
  </section>;
 }
 
-export default function ShopGrid({products:initialProducts,initialCategory,initialSupplyType='frozen',initialRequestType='any',initialInquiry=false,catalogUnavailable=false,initialProductId,onSelectionChange}:{products:Product[];initialCategory:string;initialSupplyType?:SupplyType;initialRequestType?:SupplyType|'any';initialInquiry?:boolean;catalogUnavailable?:boolean;initialProductId?:string;onSelectionChange?:(category:string,supply:SupplyType)=>void}){
+type CollectionItem={id:string;name:string;tagline?:string;description?:string;imageIndex?:number;count?:number};
+const FALLBACK_COLLECTIONS:CollectionItem[]=bundledCategories.map((c,i)=>({id:c.id,name:c.name,tagline:c.tagline,description:c.description,imageIndex:i}));
+export default function ShopGrid({products:initialProducts,collections,initialCategory,initialSupplyType='frozen',initialRequestType='any',initialInquiry=false,catalogUnavailable=false,initialProductId,onSelectionChange}:{products:Product[];collections?:CollectionItem[];initialCategory:string;initialSupplyType?:SupplyType;initialRequestType?:SupplyType|'any';initialInquiry?:boolean;catalogUnavailable?:boolean;initialProductId?:string;onSelectionChange?:(category:string,supply:SupplyType)=>void}){
  const [products,setProducts]=useState(initialProducts);
+ const [categoryList,setCategoryList]=useState<CollectionItem[]>(collections??FALLBACK_COLLECTIONS);
+ useEffect(()=>{if(collections)setCategoryList(collections)},[collections]);
  const [refreshError,setRefreshError]=useState(catalogUnavailable);
  const [refreshing,setRefreshing]=useState(false);
  const [mobileFiltersOpen,setMobileFiltersOpen]=useState(false);
@@ -113,6 +117,7 @@ export default function ShopGrid({products:initialProducts,initialCategory,initi
    if(!Array.isArray(data.products))throw new Error('Invalid catalogue');
    if(pending.current!==controller)return;
    setProducts(data.products.filter((p:Product)=>p.active!==false));
+   if(Array.isArray(data.collections))setCategoryList(data.collections);
    setRefreshError(false);lastRefresh.current=Date.now();
   }catch{
    if(pending.current===controller)setRefreshError(true);
@@ -157,12 +162,18 @@ export default function ShopGrid({products:initialProducts,initialCategory,initi
   return {featured,fresh,popular:available.filter(p=>!used.has(p.id))};
  },[available]);
  const categoryCounts=useMemo(()=>available.reduce<Record<string,number>>((counts,p)=>{counts[p.category]=(counts[p.category]||0)+1;return counts},{}),[available]);
- const activeCollection=categories.find(c=>c.id===category);
+ const activeCollection=categoryList.find(c=>c.id===category);
  const searching=Boolean(query.trim());
  const browse=selectedSupply==='frozen'&&!searching&&category==='all'&&formatGroup==='all'&&sort==='catalog'&&view==='grid'&&!savedOnly;
  const dirty=category!=='all'||searching||formatGroup!=='all'||sort!=='catalog'||view!=='grid'||savedOnly;
  const resetAll=()=>{setCategory('all');setQuery('');setFormatGroup('all');setSort('catalog');setView('grid');setSavedOnly(false);setMobileFiltersOpen(false)};
- const switchSupply=(next:SupplyType)=>{if(next!==selectedSupply){setSelectedSupply(next);resetAll();setActiveId(null)}};
+ // Frozen and Fresh are separate catalogues; switch them directly in a React
+ // transition so filters and results stay responsive with no opaque overlay.
+ const [,startSupplySwitch]=useTransition();
+ const switchSupply=(next:SupplyType)=>{
+  if(next===selectedSupply)return;
+  startSupplySwitch(()=>{setSelectedSupply(next);resetAll();setActiveId(null)});
+ };
 
  useEffect(()=>{onSelectionChange?.(category,selectedSupply)},[category,selectedSupply,onSelectionChange]);
 
@@ -221,7 +232,7 @@ export default function ShopGrid({products:initialProducts,initialCategory,initi
       <span>Collection</span>
       <select aria-label="Filter by collection" value={category} onChange={e=>setCategory(e.target.value)}>
        <option value="all">All collections</option>
-       {categories.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
+       {categoryList.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
      </label>
      {selectedSupply==='frozen'&&<label className="market-filter-field">
@@ -252,8 +263,8 @@ export default function ShopGrid({products:initialProducts,initialCategory,initi
    {refreshError&&<div className="market-catalog-status" role="status"><div><strong>{available.length?'Could not refresh the catalogue':'The catalogue is temporarily unavailable'}</strong><p>{available.length?'These are the last loaded products. Please confirm current availability with our team.':'Please try again in a moment or contact our team for seafood availability.'}</p></div><button type="button" className="market-primary" disabled={refreshing} onClick={()=>void refresh(true)}>{refreshing?'Refreshing…':'Try again'}</button></div>}
    <div className="market-results" id="products">
     {available.length>0&&<div className="market-collections" aria-label="Product categories" data-reveal>
-     {categories.map(c=><button className="market-collection" key={c.id} aria-pressed={category===c.id} aria-label={c.name} onClick={()=>{setCategory(category===c.id?'all':c.id);setSavedOnly(false)}}>
-      <div className="market-collection-photo" aria-hidden="true"><SeafoodImage index={c.imageIndex} label=""/><span><ArrowUpRight size={17}/></span></div>
+     {categoryList.map((c,i)=><button className="market-collection" key={c.id} aria-pressed={category===c.id} aria-label={c.name} onClick={()=>{setCategory(category===c.id?'all':c.id);setSavedOnly(false)}}>
+      <div className="market-collection-photo" aria-hidden="true"><SeafoodImage index={c.imageIndex??i} label=""/><span><ArrowUpRight size={17}/></span></div>
       <span className="market-collection-name">{c.name}</span><span className="market-collection-count">{categoryCounts[c.id]||0} products</span>
      </button>)}
     </div>}

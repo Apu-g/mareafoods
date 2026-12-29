@@ -1,3 +1,4 @@
+@layer marea-shop{
 /* Marea sea market — deep-blue shop.
    Motion is CSS transforms + one WebGL living picture in the hero. The ambient
    sea layer pauses off screen and stays off when the visitor prefers reduced
@@ -553,3 +554,5 @@
  .inquiry-form-v2 input{min-height:44px}
 }
 @media(max-width:360px){.market-type-icon{display:none}.inquiry-form-v2{grid-template-columns:1fr}.inquiry-form-v2 label{grid-column:1/-1}}
+
+}

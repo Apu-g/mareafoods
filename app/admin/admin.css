@@ -155,3 +155,98 @@
 @media(max-width:360px){.admin-enquiry-top{flex-wrap:wrap}.admin-section-button{font-size:.78rem;padding:10px}}
 
 .admin-enquiry-line-type{display:block;color:var(--a-muted);font-size:.68rem;margin-top:2px}
+
+/* Dynamic collections manager */
+.admin-collections{border:1px solid var(--a-line);background:#fff;border-radius:14px;padding:15px;margin-bottom:16px;display:grid;gap:12px}
+.admin-collections-head{display:flex;justify-content:space-between;align-items:center;gap:14px}
+.admin-collections-head .admin-kicker{margin-bottom:4px}
+.admin-collections-head .admin-hint{margin:0;font-size:.74rem;line-height:1.5;max-width:46ch}
+.admin-plus-btn{width:46px;height:46px;flex:none;display:grid;place-items:center;border-radius:50%;border:1px solid #d7c9a4;background:linear-gradient(160deg,#fff8e6,#f3e3bd);color:#6d5017;cursor:pointer;box-shadow:0 6px 16px #7a5a1722;transition:transform .18s,box-shadow .18s}
+.admin-plus-btn:hover:not(:disabled){transform:translateY(-1px) scale(1.04);box-shadow:0 10px 22px #7a5a1730}
+.admin-plus-btn:disabled{opacity:.55;cursor:not-allowed}
+.admin-collection-chips{display:flex;flex-wrap:wrap;gap:8px}
+.admin-collection-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 11px;border-radius:999px;background:#eef4f1;border:1px solid #dbe6e0;font-size:.75rem;font-weight:700;color:#264852;line-height:1.3}
+.admin-collection-chip b{min-width:20px;height:20px;padding:0 5px;display:grid;place-items:center;border-radius:999px;background:#155a64;color:#fff;font-size:.62rem}
+.admin-collection-chip button{display:grid;place-items:center;width:22px;height:22px;border:0;border-radius:50%;background:#f6dcd6;color:#a53a24;cursor:pointer;padding:0}
+.admin-collection-chip button:disabled{opacity:.5;cursor:not-allowed}
+.admin-collection-form{display:grid;gap:12px;padding-top:13px;border-top:1px solid var(--a-line)}
+.admin-collection-form label{display:grid;gap:6px;font-size:.7rem;font-weight:800;letter-spacing:.07em;text-transform:uppercase;color:#49646c}
+.admin-collection-form input,.admin-collection-form textarea{width:100%;border:1px solid var(--a-line);background:#fdfcf8;color:var(--a-ink);border-radius:8px;padding:11px 12px;font:inherit;font-size:.9rem;font-weight:600;letter-spacing:0;text-transform:none;outline:none;transition:border-color .2s,box-shadow .2s}
+.admin-collection-form textarea{resize:vertical;min-height:70px;line-height:1.5;font-weight:500}
+.admin-collection-form input:focus,.admin-collection-form textarea:focus{border-color:#1a6a74;box-shadow:0 0 0 3px #1a6a7422}
+.admin-collection-form .admin-btn.ghost{background:#fff;color:#2d4e58;border-color:#cddbd6}
+.admin-collection-form .admin-form-actions .admin-btn.primary{background:linear-gradient(140deg,#155a64,#1d7480);border-color:#155a64;color:#fff}
+
+/* Enquiry toolbar: status pills + liquid date picker */
+.admin-inquiry-toolbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:14px;margin:4px 0 18px;padding:14px 16px;border:1px solid #dfe9e4;border-radius:16px;background:#fff}
+.admin-status-pills{display:flex;flex-wrap:wrap;gap:8px}
+.admin-status-pill{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:9px 16px;border-radius:999px;border:1px solid #d5e1dc;background:#f5f8f5;color:#2d4e58;font:inherit;font-size:.78rem;font-weight:800;cursor:pointer;transition:background .18s,border-color .18s,color .18s,transform .18s}
+.admin-status-pill b{padding:2px 7px;border-radius:999px;background:#e2ece8;color:#1a5a63;font-size:.64rem;font-weight:800}
+.admin-status-pill:hover:not(.selected){transform:translateY(-1px);border-color:#9fc4bd}
+.admin-status-pill.selected{color:#fff}
+.admin-status-pill.selected b{background:#ffffff2e;color:#fff}
+.admin-status-pill.all.selected{background:linear-gradient(140deg,#0f4a56,#186b77);border-color:#0f4a56}
+.admin-status-pill.pending.selected{background:linear-gradient(140deg,#8a5a16,#b7822a);border-color:#a8781f}
+.admin-status-pill.reviewed.selected{background:linear-gradient(140deg,#1b6a49,#2b8c65);border-color:#237a56}
+.admin-date-filter{position:relative;display:flex;align-items:center;gap:7px;margin-left:auto}
+.admin-date-trigger{display:inline-flex;align-items:center;gap:9px;min-height:44px;padding:10px 15px;border-radius:12px;border:1px solid #cfe0da;background:#f7fbf9;color:#1b3f49;font:inherit;font-size:.8rem;font-weight:800;cursor:pointer;transition:border-color .18s,background .18s}
+.admin-date-trigger:hover,.admin-date-trigger[aria-expanded="true"],.admin-date-trigger.has-date{border-color:#155a64;background:#eaf5f2}
+.admin-date-clear{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid #d5e1dc;background:#fff;color:#5a747b;cursor:pointer}
+
+.admin-calendar{position:absolute;top:calc(100% + 10px);right:0;z-index:40;width:min(356px,calc(100vw - 40px));padding:17px;border-radius:24px;border:1px solid #bfe0dd;background:radial-gradient(120% 90% at 12% 0%,#ffffff 0%,#f1fbf9 38%,#dff3f3 72%,#cfeaee 100%);box-shadow:0 26px 64px #062a3855,inset 0 1px 0 #fff;overflow:hidden;animation:calendar-rise .22s ease-out}
+@keyframes calendar-rise{from{opacity:0;transform:translateY(-6px) scale(.98)}to{opacity:1;transform:none}}
+.admin-calendar-waves{position:absolute;inset:auto 0 0 0;height:110px;pointer-events:none;opacity:.7}
+.admin-calendar-waves span{position:absolute;left:-12%;right:-12%;border-radius:46%;animation:calendar-wave 8s ease-in-out infinite alternate}
+.admin-calendar-waves span:nth-child(1){bottom:-62px;height:96px;background:#b5e4ea}
+.admin-calendar-waves span:nth-child(2){bottom:-78px;height:112px;background:#9fd9e2;animation-duration:11s;animation-delay:-3s}
+.admin-calendar-waves span:nth-child(3){bottom:-92px;height:120px;background:#8bcdd9;animation-duration:14s;animation-delay:-6s}
+@keyframes calendar-wave{from{transform:translateX(-6%) rotate(-2deg)}to{transform:translateX(6%) rotate(2deg)}}
+.admin-calendar-head{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:11px}
+.admin-calendar-head strong{font:400 1.24rem var(--serif,Georgia,serif);color:#0b3340;letter-spacing:-.02em}
+.admin-calendar-nav{width:40px;height:40px;display:grid;place-items:center;border-radius:50%;border:1px solid #c6dfdb;background:#ffffffb8;color:#12525c;cursor:pointer;transition:background .16s,transform .16s}
+.admin-calendar-nav:hover{background:#fff;transform:translateY(-1px)}
+.admin-calendar-weekdays{position:relative;z-index:1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:5px;font-size:.64rem;font-weight:800;color:#6b8a90;text-align:center}
+.admin-calendar-grid{position:relative;z-index:1;display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.admin-calendar-day{position:relative;aspect-ratio:1;min-height:40px;display:grid;place-items:center;border:0;border-radius:15px;background:transparent;color:#163c46;font:inherit;font-size:.83rem;font-weight:800;cursor:pointer;transition:background .16s,transform .16s,color .16s}
+.admin-calendar-day:hover{background:#ffffffb8;transform:translateY(-1px)}
+.admin-calendar-day.today{box-shadow:inset 0 0 0 1px #1f7a84}
+.admin-calendar-day.has-enquiries{background:linear-gradient(150deg,#c8f0ee,#8ed6de);color:#07323d}
+.admin-calendar-day.has-enquiries i{position:absolute;top:3px;right:5px;font-style:normal;font-size:.52rem;font-weight:800;color:#0c4a55}
+.admin-calendar-day.selected{background:linear-gradient(150deg,#0f5260,#197d8a);color:#fff;box-shadow:0 8px 18px #0f526044;transform:translateY(-1px)}
+.admin-calendar-day.selected i{color:#dff8fb}
+.admin-calendar-blank{aspect-ratio:1;min-height:40px}
+.admin-calendar-foot{position:relative;z-index:1;display:flex;justify-content:space-between;align-items:center;margin-top:11px;padding-top:10px;border-top:1px solid #bfdedb}
+.admin-calendar-link{border:0;background:none;padding:6px 4px;font:inherit;font-size:.76rem;font-weight:800;color:#12525c;text-decoration:underline;cursor:pointer;min-height:36px}
+
+/* Enquiry follow-up state */
+.admin-enquiry-grid{gap:18px}
+.admin-enquiry-card{padding:clamp(18px,2.1vw,25px);gap:15px}
+.admin-enquiry-card.is-reviewed{background:#f4faf6;border-color:#b9dfcb}
+.admin-enquiry-followup{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.admin-enquiry-status{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;font-size:.66rem;font-weight:800;letter-spacing:.05em;text-transform:uppercase}
+.admin-enquiry-status.pending{background:#fbf0d8;border:1px solid #e6cd94;color:#7a5614}
+.admin-enquiry-status.reviewed{background:#e3f4ea;border:1px solid #a9d8c0;color:#1b6a49}
+.admin-followup-btn{min-height:42px;padding:8px 15px;border-radius:10px;border:1px solid #b9d3cc;background:#fff;color:#154e58;font:inherit;font-size:.75rem;font-weight:800;cursor:pointer;transition:background .18s,color .18s,border-color .18s,transform .18s}
+.admin-followup-btn.to-reviewed{background:linear-gradient(140deg,#1b6a49,#27845f);border-color:#1f7552;color:#fff}
+.admin-followup-btn.to-pending{background:#fff;border-color:#d7bd88;color:#7a5614}
+.admin-followup-btn:hover:not(:disabled){transform:translateY(-1px)}
+.admin-followup-btn:disabled{opacity:.6;cursor:not-allowed;transform:none}
+.admin-enquiry-empty .admin-btn.ghost{margin-top:4px;color:var(--a-ink);background:#fff;border-color:var(--a-line)}
+
+@media(max-width:1000px){.admin-collections-head{align-items:flex-start}}
+@media(max-width:900px){.admin-enquiry-grid{grid-template-columns:1fr}}
+@media(max-width:620px){
+ .admin-inquiry-toolbar{padding:12px;border-radius:14px;align-items:stretch}
+ .admin-status-pills{width:100%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ .admin-status-pill{justify-content:center;padding:9px 8px;gap:5px;font-size:.7rem;min-height:46px}
+ .admin-status-pill b{padding:1px 5px;font-size:.58rem}
+ .admin-date-filter{width:100%;margin-left:0}
+ .admin-date-trigger{flex:1;justify-content:center;min-height:46px}
+ .admin-calendar{position:fixed;left:10px;right:10px;bottom:10px;top:auto;width:auto;max-height:min(82dvh,620px);overflow-y:auto;z-index:80;border-radius:26px;padding:18px 16px 20px}
+ .admin-calendar-day,.admin-calendar-blank{min-height:44px;aspect-ratio:auto}
+ .admin-collection-form input,.admin-collection-form textarea{font-size:16px}
+ .admin-followup-btn{min-height:44px}
+ .admin-enquiry-card{padding:17px 15px;gap:14px}
+ .admin-inquiries{padding:16px 14px}
+}
+@media(prefers-reduced-motion:reduce){.admin-calendar,.admin-calendar-waves span{animation:none!important}}
