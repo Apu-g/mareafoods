@@ -556,3 +556,53 @@
 @media(max-width:360px){.market-type-icon{display:none}.inquiry-form-v2{grid-template-columns:1fr}.inquiry-form-v2 label{grid-column:1/-1}}
 
 }
+
+/* Dedicated dynamic Collection Page (multi-page Sea Shop e-commerce view) */
+.market-collection-hero{background:linear-gradient(145deg,#0d3846ee,#082530f2);border:1px solid #b8d8dc33;border-radius:18px;padding:clamp(18px,3vw,30px);margin:0 0 22px;box-shadow:0 18px 46px #0211184d;color:#f6f3e8}
+.market-collection-hero-top{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:18px;padding-bottom:14px;border-bottom:1px solid #bed8d324}
+.market-back-btn{display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:8px 16px;border-radius:999px;border:1px solid #dfc07a66;background:#0a2d3a;color:#ecd89f;font-size:.83rem;font-weight:700;transition:background .2s,border-color .2s,transform .2s}
+.market-back-btn:hover{background:#124455;border-color:#dfc07a;transform:translateX(-2px)}
+.market-collection-crumb{display:flex;align-items:center;gap:8px;font-size:.8rem;color:#b8cbcd}
+.market-collection-crumb button{background:none;border:0;padding:4px 2px;color:#dfc07a;font-weight:600}
+.market-collection-crumb button:hover{text-decoration:underline}
+.market-collection-hero-body{display:grid;grid-template-columns:150px minmax(0,1fr);gap:22px;align-items:center}
+.market-collection-hero-media{width:150px;aspect-ratio:1;border-radius:14px;overflow:hidden;border:1px solid #bed8d338;background:#0e3b4c;box-shadow:0 10px 26px #00131c55}
+.market-collection-hero-media .seafood-image{width:100%;height:100%;display:block}
+.market-collection-hero-copy h1{font-family:var(--serif,Georgia,serif);font-size:clamp(2rem,4vw,3.3rem);line-height:1.05;letter-spacing:-.035em;margin:6px 0 8px;color:#f6f3e8}
+.market-collection-hero-tagline{font-size:1.02rem;color:#ecd89f;font-weight:600;margin-bottom:6px}
+.market-collection-hero-desc{font-size:.9rem;color:#c7d8da;max-width:640px;line-height:1.6}
+.market-collection-hero-meta{display:flex;flex-wrap:wrap;gap:10px 18px;margin-top:12px;font-size:.76rem;color:#a8c2c5;text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.market-collection-pills{display:flex;gap:8px;overflow-x:auto;padding-top:18px;margin-top:18px;border-top:1px solid #bed8d320;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.market-collection-pills::-webkit-scrollbar{display:none}
+.market-collection-pill{display:inline-flex;align-items:center;gap:7px;white-space:nowrap;flex-shrink:0;min-height:38px;padding:7px 14px;border-radius:999px;border:1px solid #96bcc23d;background:#092b37;color:#d6e5e5;font-size:.8rem;font-weight:600;transition:background .2s,border-color .2s,color .2s}
+.market-collection-pill b{background:#154757;color:#ecd89f;border-radius:999px;padding:1px 7px;font-size:.72rem}
+.market-collection-pill:hover{border-color:#dfc07a88;background:#103e4d}
+.market-collection-pill[aria-current="page"]{background:#dfc07a;border-color:#dfc07a;color:#04141d;font-weight:700}
+.market-collection-pill[aria-current="page"] b{background:#04141d22;color:#04141d}
+
+/* Phone UI & UX refinements for Sea Shop & Collection Pages */
+@media(max-width:670px){
+  .market-hero{padding-top:16px;padding-bottom:32px}
+  .market-hero-card{display:none}
+  .market-hero-actions{flex-direction:row;flex-wrap:wrap;gap:8px}
+  .market-hero-actions>*{flex:1 1 auto;justify-content:center;min-height:44px}
+  .market-catalog{padding-top:26px}
+  .market-collections{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .market-collection{border-radius:12px}
+  .market-collection-name{font-size:.84rem;line-height:1.25}
+  .market-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px!important}
+  .market-grid[data-view="list"]{grid-template-columns:1fr!important}
+  .market-grid .market-card-content{padding:10px}
+  .market-grid .market-card-title{font-size:.98rem;line-height:1.22;overflow-wrap:anywhere}
+  .market-grid .market-card-bottom{flex-direction:column;align-items:stretch;gap:6px}
+  .market-grid .market-card .add-btn{width:100%;min-height:40px;justify-content:center}
+  .market-collection-hero{padding:14px;border-radius:14px;margin-bottom:16px}
+  .market-collection-hero-top{margin-bottom:12px;padding-bottom:10px}
+  .market-collection-crumb{display:none}
+  .market-back-btn{width:100%;justify-content:center}
+  .market-collection-hero-body{grid-template-columns:84px minmax(0,1fr);gap:14px;align-items:start}
+  .market-collection-hero-media{width:84px;border-radius:10px}
+  .market-collection-hero-copy h1{font-size:clamp(1.65rem,7vw,2.2rem)}
+  .market-collection-hero-tagline{font-size:.88rem}
+  .market-collection-hero-desc{font-size:.82rem;line-height:1.48}
+}

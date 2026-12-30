@@ -1,5 +1,6 @@
 'use client';
 import Link from 'next/link';
+import {useEffect,useState,useCallback} from 'react';
 import {Download,ArrowDown,ArrowRight,Snowflake} from 'lucide-react';
 import ShopGrid from './ShopGrid';
 import WaterArt from './WaterArt';
@@ -8,9 +9,16 @@ import VapourText from './text-effects/VapourText';
 import Stagger from './text-effects/Stagger';
 export type MarketCollection={id:string;name:string;tagline?:string;description?:string;imageIndex?:number;count?:number};
 export default function MarketView({products,collections,category,selectedSupply,requestType,inquiry,catalogUnavailable,initialProductId,onSelectionChange}:{products:Product[];collections?:MarketCollection[];category:string;selectedSupply:'fresh'|'frozen';requestType:'fresh'|'frozen'|'any';inquiry:boolean;catalogUnavailable:boolean;initialProductId?:string;onSelectionChange?:(category:string,supply:"fresh"|"frozen")=>void}){
+ const [activeCategory,setActiveCategory]=useState(category);
+ useEffect(()=>{setActiveCategory(category)},[category]);
+ const handleSelectionChange=useCallback((cat:string,sup:'fresh'|'frozen')=>{
+  setActiveCategory(cat);
+  onSelectionChange?.(cat,sup);
+ },[onSelectionChange]);
  const collectionCount=collections?.length??6;
+ const inCollectionPage=activeCategory!=='all';
  return <main id="main" className="market-page">
-  <section className="market-hero">
+  {!inCollectionPage&&<section className="market-hero">
    <div className="market-hero-sea" aria-hidden="true"><span/><span/><span/><span/><span/><span/></div>
    <div className="market-hero-float" aria-hidden="true">
     <div className="hero-float hero-float-1"><img src="/images/products/shellfish-3.webp" alt="" width={220} height={220} loading="lazy" decoding="async"/></div>
@@ -35,7 +43,7 @@ export default function MarketView({products,collections,category,selectedSupply
      </div>
     </div>
    </div>
-  </section>
-  <ShopGrid products={products} collections={collections} initialCategory={category} initialSupplyType={selectedSupply} initialRequestType={requestType} initialInquiry={inquiry} catalogUnavailable={catalogUnavailable} initialProductId={initialProductId} onSelectionChange={onSelectionChange}/>
+  </section>}
+  <ShopGrid products={products} collections={collections} initialCategory={category} initialSupplyType={selectedSupply} initialRequestType={requestType} initialInquiry={inquiry} catalogUnavailable={catalogUnavailable} initialProductId={initialProductId} onSelectionChange={handleSelectionChange}/>
  </main>
 }

@@ -1,6 +1,6 @@
 'use client';
 import {useCallback,useEffect,useMemo,useRef,useState,useTransition,type CSSProperties} from 'react';
-import {Search,SlidersHorizontal,X,Heart,ArrowUpRight,LayoutGrid,List,ArrowDown,RotateCcw,Snowflake,Sparkles,ShoppingBag,ChevronDown,MessageCircle,Clock3} from 'lucide-react';
+import {Search,SlidersHorizontal,X,Heart,ArrowLeft,ArrowUpRight,LayoutGrid,List,ArrowDown,RotateCcw,Snowflake,Sparkles,ShoppingBag,ChevronDown,MessageCircle,Clock3} from 'lucide-react';
 import {categories as bundledCategories,type Product} from '@/lib/catalog';
 import ProductCard from './ProductCard';
 import ProductModal from './ProductModal';
@@ -163,10 +163,12 @@ export default function ShopGrid({products:initialProducts,collections,initialCa
  },[available]);
  const categoryCounts=useMemo(()=>available.reduce<Record<string,number>>((counts,p)=>{counts[p.category]=(counts[p.category]||0)+1;return counts},{}),[available]);
  const activeCollection=categoryList.find(c=>c.id===category);
+ const inCollectionPage=category!=='all';
  const searching=Boolean(query.trim());
  const browse=selectedSupply==='frozen'&&!searching&&category==='all'&&formatGroup==='all'&&sort==='catalog'&&view==='grid'&&!savedOnly;
  const dirty=category!=='all'||searching||formatGroup!=='all'||sort!=='catalog'||view!=='grid'||savedOnly;
- const resetAll=()=>{setCategory('all');setQuery('');setFormatGroup('all');setSort('catalog');setView('grid');setSavedOnly(false);setMobileFiltersOpen(false)};
+ const resetAll=()=>{setCategory('all');setQuery('');setFormatGroup('all');setSort('catalog');setView('grid');setSavedOnly(false);setMobileFiltersOpen(false);window.scrollTo({top:0,behavior:'smooth'})};
+ const openCollection=(id:string)=>{setCategory(id);setSavedOnly(false);setMobileFiltersOpen(false);window.scrollTo({top:0,behavior:'smooth'})};
  // Frozen and Fresh are separate catalogues; switch them directly in a React
  // transition so filters and results stay responsive with no opaque overlay.
  const [,startSupplySwitch]=useTransition();
@@ -209,16 +211,16 @@ export default function ShopGrid({products:initialProducts,collections,initialCa
  return <section id="collection" className="market-catalog" ref={root}>
   <SeaLayer/>
   <div className="market-wrap market-catalog-wrap">
-   <div className="market-section-heading market-catalog-heading" data-reveal>
+   {!inCollectionPage&&<div className="market-section-heading market-catalog-heading" data-reveal>
     <div><p className="market-kicker">The Marea sea market</p><h2>Find your favourite catch.</h2></div>
     <p>Browse our frozen seafood range or request the fresh catch you need. Pricing and availability are confirmed by our team.</p>
-   </div>
+   </div>}
 
-   <div className="market-type-switch" role="tablist" aria-label="Seafood type">
+   {!inCollectionPage&&<div className="market-type-switch" role="tablist" aria-label="Seafood type">
     {(['frozen','fresh'] as const).map((type,i)=><button key={type} type="button" role="tab" ref={el=>{tabRefs.current[i]=el}} id={'market-type-'+type} aria-selected={selectedSupply===type} aria-label={type==='frozen'?'Frozen Seafood':'Fresh Catch Seafood'} aria-controls="market-type-panel" tabIndex={selectedSupply===type?0:-1} onClick={()=>switchSupply(type)} onKeyDown={e=>{if(['ArrowLeft','ArrowRight','Home','End'].includes(e.key)){e.preventDefault();const index=e.key==='Home'?0:e.key==='End'?1:1-i;const next=index===0?'frozen':'fresh';switchSupply(next);tabRefs.current[index]?.focus()}}}><span className="market-type-icon">{type==='frozen'?<Snowflake size={23}/>:<Sparkles size={23}/>}</span><span><strong>{type==='frozen'?'Frozen Seafood':'Fresh Catch Seafood'}</strong><small>{type==='frozen'?'IQF · Block frozen':'Sourced to your request'}</small></span><b aria-hidden="true">{supplyCounts[type]}</b></button>)}
-   </div>
+   </div>}
    <div id="market-type-panel" role="tabpanel" aria-labelledby={'market-type-'+selectedSupply}>
-    <div className="market-procurement"><Clock3 size={21}/><div><strong>One-day advance procurement</strong><p>Please contact us at least one day in advance. Our team will confirm the catch, availability, pricing and delivery.</p></div><button type="button" className="market-primary" onClick={()=>inquire(selectedSupply)}><MessageCircle size={18}/> Request availability &amp; pricing <ArrowUpRight size={16}/></button></div>
+    {!inCollectionPage&&<div className="market-procurement"><Clock3 size={21}/><div><strong>One-day advance procurement</strong><p>Please contact us at least one day in advance. Our team will confirm the catch, availability, pricing and delivery.</p></div><button type="button" className="market-primary" onClick={()=>inquire(selectedSupply)}><MessageCircle size={18}/> Request availability &amp; pricing <ArrowUpRight size={16}/></button></div>}
    <div className="market-filterbar" role="search" aria-label="Filter seafood" data-expanded={mobileFiltersOpen}>
     <div className="market-filterbar-row">
      <label className="market-filter-field market-filter-search">
@@ -230,7 +232,7 @@ export default function ShopGrid({products:initialProducts,collections,initialCa
      <div className="market-filter-options" id="market-filter-options">
      <label className="market-filter-field">
       <span>Collection</span>
-      <select aria-label="Filter by collection" value={category} onChange={e=>setCategory(e.target.value)}>
+      <select aria-label="Filter by collection" value={category} onChange={e=>{const val=e.target.value;if(val==='all')resetAll();else openCollection(val)}}>
        <option value="all">All collections</option>
        {categoryList.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}
       </select>
@@ -261,29 +263,58 @@ export default function ShopGrid({products:initialProducts,collections,initialCa
    </div>
 
    {refreshError&&<div className="market-catalog-status" role="status"><div><strong>{available.length?'Could not refresh the catalogue':'The catalogue is temporarily unavailable'}</strong><p>{available.length?'These are the last loaded products. Please confirm current availability with our team.':'Please try again in a moment or contact our team for seafood availability.'}</p></div><button type="button" className="market-primary" disabled={refreshing} onClick={()=>void refresh(true)}>{refreshing?'Refreshing…':'Try again'}</button></div>}
+   {inCollectionPage&&activeCollection&&<div className="market-collection-hero">
+    <div className="market-collection-hero-top">
+     <button type="button" className="market-back-btn" onClick={resetAll}><ArrowLeft size={16}/> Back to Sea Shop</button>
+     <nav className="market-collection-crumb" aria-label="Collection breadcrumb">
+      <button type="button" onClick={resetAll}>Sea Shop</button>
+      <span aria-hidden="true">/</span>
+      <span>{activeCollection.name}</span>
+     </nav>
+    </div>
+    <div className="market-collection-hero-body">
+     <div className="market-collection-hero-media" aria-hidden="true">
+      <SeafoodImage index={activeCollection.imageIndex??Math.max(0,categoryList.findIndex(c=>c.id===activeCollection.id))} label=""/>
+     </div>
+     <div className="market-collection-hero-copy">
+      <p className="market-kicker">Collection · {selectedSupply==='fresh'?'Fresh Catch':'Frozen Range'}</p>
+      <h1>{activeCollection.name}</h1>
+      {activeCollection.tagline&&<p className="market-collection-hero-tagline">{activeCollection.tagline}</p>}
+      {activeCollection.description&&<p className="market-collection-hero-desc">{activeCollection.description}</p>}
+      <div className="market-collection-hero-meta">
+       <span>{displayed.length} {displayed.length===1?'item':'items'} in {activeCollection.name}</span>
+       <span>Cold chain −18°C / Advance fresh</span>
+      </div>
+     </div>
+    </div>
+    <div className="market-collection-pills" role="navigation" aria-label="Switch collection">
+     <button type="button" className="market-collection-pill" onClick={resetAll}>All Collections</button>
+     {categoryList.map(c=><button key={c.id} type="button" className="market-collection-pill" aria-current={c.id===category?'page':undefined} onClick={()=>openCollection(c.id)}>{c.name} <b>{categoryCounts[c.id]||0}</b></button>)}
+    </div>
+   </div>}
    <div className="market-results" id="products">
-    {available.length>0&&<div className="market-collections" aria-label="Product categories" data-reveal>
-     {categoryList.map((c,i)=><button className="market-collection" key={c.id} aria-pressed={category===c.id} aria-label={c.name} onClick={()=>{setCategory(category===c.id?'all':c.id);setSavedOnly(false)}}>
+    {!inCollectionPage&&categoryList.length>0&&<div className="market-collections" aria-label="Product categories" data-reveal>
+     {categoryList.map((c,i)=><button className="market-collection" key={c.id} aria-pressed={category===c.id} aria-label={'Open '+c.name+' collection'} onClick={()=>openCollection(c.id)}>
       <div className="market-collection-photo" aria-hidden="true"><SeafoodImage index={c.imageIndex??i} label=""/><span><ArrowUpRight size={17}/></span></div>
       <span className="market-collection-name">{c.name}</span><span className="market-collection-count">{categoryCounts[c.id]||0} products</span>
      </button>)}
     </div>}
 
-    <div className="market-results-heading" data-reveal>
-     <div><p className="market-kicker">{savedOnly?'Saved for later':activeCollection?'Your collection':'The full catalogue'}</p><h2>{savedOnly?'Your saved seafood':activeCollection?.name||(selectedSupply==='fresh'?'Fresh catch':'All frozen seafood')}</h2></div>
-     <div className="market-results-tools">
-      {activeCollection&&<span className="market-results-note">{activeCollection.tagline}</span>}
-      <button className="market-all" aria-pressed={category==='all'} onClick={resetAll}>All seafood <ArrowUpRight size={16}/></button>
+    {!inCollectionPage&&<>
+     <div className="market-results-heading" data-reveal>
+      <div><p className="market-kicker">{savedOnly?'Saved for later':'The full catalogue'}</p><h2>{savedOnly?'Your saved seafood':(selectedSupply==='fresh'?'Fresh catch':'All frozen seafood')}</h2></div>
+      <div className="market-results-tools">
+       <button className="market-all" aria-pressed={category==='all'} onClick={resetAll}>All seafood <ArrowUpRight size={16}/></button>
+      </div>
      </div>
-    </div>
-    <div className="market-active-filters" aria-live="polite">
-     {category!=='all'&&<span className="market-filter-chip"><b>{activeCollection?.name||category}</b><button type="button" onClick={()=>setCategory('all')} aria-label="Clear collection filter">×</button></span>}
-     {formatGroup!=='all'&&<span className="market-filter-chip"><b>{FORMATS.find(f=>f.id===formatGroup)?.label||formatGroup}</b><button type="button" onClick={()=>setFormatGroup('all')} aria-label="Clear format filter">×</button></span>}
-     {searching&&<span className="market-filter-chip"><b>"{query.trim()}"</b><button type="button" onClick={()=>setQuery('')} aria-label="Remove search filter">×</button></span>}
-     {savedOnly&&<span className="market-filter-chip"><b>Saved only</b><button type="button" onClick={()=>setSavedOnly(false)} aria-label="Clear saved filter">×</button></span>}
-     {sort!=='catalog'&&<span className="market-filter-chip"><b>Sort: {SORT_LABELS[sort]||sort}</b><button type="button" onClick={()=>setSort('catalog')} aria-label="Clear sort">×</button></span>}
-     {(category!=='all'||formatGroup!=='all'||searching||savedOnly||sort!=='catalog')?null:<span className="market-filter-chip empty">No active filters</span>}
-    </div>
+     <div className="market-active-filters" aria-live="polite">
+      {formatGroup!=='all'&&<span className="market-filter-chip"><b>{FORMATS.find(f=>f.id===formatGroup)?.label||formatGroup}</b><button type="button" onClick={()=>setFormatGroup('all')} aria-label="Clear format filter">×</button></span>}
+      {searching&&<span className="market-filter-chip"><b>"{query.trim()}"</b><button type="button" onClick={()=>setQuery('')} aria-label="Remove search filter">×</button></span>}
+      {savedOnly&&<span className="market-filter-chip"><b>Saved only</b><button type="button" onClick={()=>setSavedOnly(false)} aria-label="Clear saved filter">×</button></span>}
+      {sort!=='catalog'&&<span className="market-filter-chip"><b>Sort: {SORT_LABELS[sort]||sort}</b><button type="button" onClick={()=>setSort('catalog')} aria-label="Clear sort">×</button></span>}
+      {(formatGroup!=='all'||searching||savedOnly||sort!=='catalog')?null:<span className="market-filter-chip empty">No active filters</span>}
+     </div>
+    </>}
     <div className="market-result-line"><span aria-live="polite">{browse?available.length:displayed.length} products</span><span>{selectedSupply==='fresh'?<Sparkles size={13}/>:<Snowflake size={13}/>} {selectedSupply==='fresh'?'Fresh catch · Availability and pricing on request':'Frozen at −18°C or below · Pricing on request'}</span></div>
 
     {!available.length? <div className="market-empty">{selectedSupply==='fresh'?<Sparkles size={34}/>:<Snowflake size={34}/>}<h3>{refreshError?'Catalogue unavailable':selectedSupply==='fresh'?'Fresh catch, sourced for you':'No seafood listed right now'}</h3><p>{refreshError?'Try refreshing the catalogue above, or submit a custom enquiry.':selectedSupply==='fresh'?'No fresh catch is currently listed online. Tell us the species, quantity and delivery date you need. We will confirm availability and pricing with at least one day’s advance notice.':'Please check back soon or send us your seafood requirements.'}</p><button type="button" className="market-primary" onClick={()=>inquire(selectedSupply)}>Request a custom quote <ArrowUpRight size={17}/></button></div>:browse

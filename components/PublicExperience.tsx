@@ -1,5 +1,6 @@
 'use client';
-import {useEffect,useLayoutEffect,useRef,useState,useCallback,useMemo} from 'react';
+import {useEffect,useLayoutEffect,useRef,useState,useCallback,useMemo,startTransition} from 'react';
+import {addTransitionType} from 'react';
 import {ViewTransition} from 'react';
 import dynamic from 'next/dynamic';
 import {usePathname,useRouter} from 'next/navigation';
@@ -50,6 +51,7 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
  const catalogRef=useRef<Catalog|null>(null),fetchRef=useRef<Promise<Catalog>|null>(null),mounted=useRef(true);
  const navTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
  const liquidTimer=useRef<ReturnType<typeof setTimeout>|null>(null);
+ const viewTransitionRef=useRef<{finished:Promise<void>}|null>(null);
  const cart=useCart();
  const cartRef=useRef(cart);cartRef.current=cart;
 
@@ -83,6 +85,8 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
   window.addEventListener('hashchange',sync);
   return()=>{window.removeEventListener('popstate',sync);window.removeEventListener('hashchange',sync)};
  },[]);
+ // Let the real App Router pathname take over once client navigation commits.
+ useEffect(()=>{setInternalView(null)},[pathname]);
 
  // Mount the Astro landing module once for the lifetime of the shell: its
  // WebGL water, bubbles and scroll observers keep their GPU resources alive.
@@ -185,8 +189,28 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
     const direction=toShop?TO_SHOP:TO_HOME;
     const commit=()=>{
      liquidTimer.current=null;
-     setInternalView(toShop?'shop':'home');
-     setQuery(url.search);
+     const apply=()=>{
+      startTransition(()=>{
+       addTransitionType(direction);
+       setInternalView(toShop?'shop':'home');
+       setQuery(url.search);
+      });
+      void router.push(url.pathname+url.search+url.hash);
+     };
+     if(typeof document.startViewTransition==='function'){
+      const start=()=>{
+       const t=document.startViewTransition({update:apply,types:[direction]});
+       viewTransitionRef.current=t;
+       t.finished.finally(()=>{if(viewTransitionRef.current===t)viewTransitionRef.current=null});
+      };
+      if(viewTransitionRef.current){
+       viewTransitionRef.current.finished.finally(start);
+      }else{
+       start();
+      }
+     }else{
+      apply();
+     }
      if(toShop){
       window.scrollTo({top:0,behavior:'instant'});
      }else if(url.hash){
@@ -199,6 +223,7 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
     };
     if(liquidMotionAllowed()){
      markDirection('marea-liquid',1100);
+     document.documentElement.dataset.mareaLiquid=toShop?'to-shop':'to-home';
      void playLiquidDrag(direction);
      const duration=matchMedia('(max-width:670px)').matches?LIQUID_DURATION.mobile:LIQUID_DURATION.desktop;
      liquidTimer.current=setTimeout(commit,Math.round(duration*.44));
@@ -210,6 +235,7 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
     void loadCatalog();
    }else if(current==='shop'&&toShop){
     event.preventDefault();
+    void router.push(url.pathname+url.search+url.hash);
     setQuery(url.search);
     window.scrollTo({top:0,behavior:'smooth'});
    }else if(current==='home'&&toHome){
@@ -255,7 +281,9 @@ export default function PublicExperience({markup,landingCSS,landingModule}:{mark
   if(category==='all')params.delete('category');else params.set('category',category);
   if(supply==='fresh')params.set('type','fresh');else params.delete('type');
   const next=params.toString();
-  setQuery(next?'?'+next:'');
+  const nextQuery=next?'?'+next:'';
+  void router.push('/shop'+nextQuery);
+  setQuery(nextQuery);
  },[]);
 
  const product=route.productId?catalog?.products.find(p=>p.id===route.productId):undefined;

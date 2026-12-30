@@ -118,6 +118,7 @@ export function playLiquidDrag(direction: LiquidDirection): Promise<void> {
 
   return new Promise<void>(resolve => {
     const canvas = document.createElement('canvas');
+    canvas.id = 'marea-liquid-drag';
     canvas.setAttribute('aria-hidden', 'true');
     canvas.style.cssText =
       'position:fixed;inset:0;width:100vw;height:100dvh;z-index:9999;pointer-events:none;display:block;';
